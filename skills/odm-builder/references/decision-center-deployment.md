@@ -15,6 +15,21 @@ java -jar <skill>/scripts/odm.jar export <parent>/<Name>                # --out 
 `export` runs `odm check` (errors only) and refuses to write the archive when:
 - the XOM has no compiled classes, or its `src/` is newer than `bin/`. Run `odm xom` again.
 - the folder name and the `<name>` in `.ruleproject` differ. Decision Center names the decision service after `<name>`.
+- the rule project or the XOM project has no Eclipse `.project`, or the XOM has no `.classpath`, or a `.project` `<name>` differs from the project name. Decision Center imports the archive as Eclipse projects.
+- the project name contains spaces, a `.dep` has a `<targets>` element, or a ruleflow task is not Fastpath. `--force` writes the archive anyway.
+
+It also reads the finished archive back and writes nothing if a required entry is missing (`.project`, `.ruleproject`, `.dep`, `.dop`, the XOM `.project`/`.classpath` and the managed XOM library).
+
+### Repairing a project that did not come from `odm init`
+
+```bash
+java -jar <skill>/scripts/odm.jar fix <parent>/<Name>                      # --rename <CamelName> if the name has spaces, --fastpath for the ruleflow
+java -jar <skill>/scripts/odm.jar xom <parent>/<xom-dir>
+java -jar <skill>/scripts/odm.jar check <parent>/<Name>
+java -jar <skill>/scripts/odm.jar build <parent>/<Name>.properties
+```
+
+`fix` writes the missing `.project` and `.classpath` files, removes `<targets>` from the `.dep`, and with `--rename` renames the project folder, `.ruleproject`, `.dop`, `.bom` and the build `.properties`. With `--fastpath` it sets every ruleflow task to Fastpath: run `odm deps` first, because rules that chain inside one task need to be split into sequential packages. It never edits rules, vocabulary or XOM sources. Rebuild afterwards: the archive must come from a fresh `odm build`.
 
 It prints the absolute archive path, which the MCP tool needs. The archive uses the same layout as a Rule Designer publish:
 

@@ -7,7 +7,7 @@
 
 # XOM Compiled Classes
 */*-xom/classes/
-
+**/*.class
 # XOM Compiled JARs
 */*-xom/*-xom-*.jar
 

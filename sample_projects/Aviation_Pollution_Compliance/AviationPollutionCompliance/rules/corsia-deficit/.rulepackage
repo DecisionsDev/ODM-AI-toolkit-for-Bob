@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>corsia-deficit</name>
+  <uuid>C3A1D7E2-5B94-4F1A-9E6D-2B7F0A8C4D13</uuid>
+  <documentation><![CDATA[CORSIA offset deficit check, run after the participation rule]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

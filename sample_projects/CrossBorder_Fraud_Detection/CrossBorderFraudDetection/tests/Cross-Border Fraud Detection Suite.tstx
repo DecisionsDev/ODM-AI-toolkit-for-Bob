@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenarioSuiteFormat xmlns="http://schemas.ibm.com/rules/cdi/format" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="Cross-Border Fraud Detection Suite" displayName="Cross-Border Fraud Detection Suite" locale="en-US">
+  <properties>
+    <property xsi:type="stringProperty" name="testCases" displayName="Test cases (JSON)">
+      <value>{"variables":{"transaction":"com.fraud.crossborder.Transaction"},"tests":{"transaction.fraudDecision Equals":"transaction.fraudDecision","transaction.decisionReasonCode Equals":"transaction.decisionReasonCode","transaction.recommendedAction Equals":"transaction.recommendedAction","transaction.riskScore.totalScore Equals":"transaction.riskScore.totalScore","transaction.decisionReasonCode NotEquals":"transaction.decisionReasonCode","transaction.riskScore.mandatoryReportingRequired Equals":"transaction.riskScore.mandatoryReportingRequired"},"scenarios":[
+{"name":"APPROVE — low-value EEA-to-EEA transaction is SEPA-exempt (CBF-002)","inputs":{"transaction":{"transactionId":"TXN-APPROVE-001","amount":120.0,"currency":"EUR","cardIssuingCountry":"FR","merchantCountryCode":"DE","merchantCategory":"RETAIL","merchantIsOffshore":false,"merchantIsOnGreyList":false,"merchantIsOnRegulatedWhitelist":true,"ipCountryCode":"DE","sanctionedCountry":false,"highRiskAmlJurisdiction":false,"exoticCurrency":false,"mandatoryReporting":false,"travelDeclared":false,"crossBorderTransactionCountLast24Hours":1,"totalCrossBorderAmountLast24Hours":120.0,"distinctCurrencyZonesLast24Hours":1,"customer":{"customerId":"CUST-001","residenceCountryCode":"FR","kycComplete":true,"hasVerifiedAddress":true,"hasIdDocument":true,"hasBusinessProfile":false,"riskTier":"STANDARD","knownTransactionCountries":["DE","ES","IT"],"travelNotifications":[]}}},"expected":{"transaction.fraudDecision Equals":"APPROVE","transaction.decisionReasonCode Equals":"CBF-002-EEA-SEPA-EXEMPT","transaction.recommendedAction Equals":"APPROVE_EEA_SEPA_EXEMPT"}},
+{"name":"BLOCK — sanctioned country (CBF-201 override regardless of score)","inputs":{"transaction":{"transactionId":"TXN-BLOCK-SANCTION-001","amount":500.0,"currency":"USD","cardIssuingCountry":"US","merchantCountryCode":"IR","merchantCategory":"FINANCE","merchantIsOffshore":false,"merchantIsOnGreyList":false,"merchantIsOnRegulatedWhitelist":false,"ipCountryCode":"IR","sanctionedCountry":true,"highRiskAmlJurisdiction":true,"exoticCurrency":false,"mandatoryReporting":true,"travelDeclared":false,"crossBorderTransactionCountLast24Hours":1,"totalCrossBorderAmountLast24Hours":500.0,"distinctCurrencyZonesLast24Hours":1,"customer":{"customerId":"CUST-002","residenceCountryCode":"US","kycComplete":true,"hasVerifiedAddress":true,"hasIdDocument":true,"hasBusinessProfile":false,"riskTier":"STANDARD","knownTransactionCountries":[],"travelNotifications":[]}}},"expected":{"transaction.fraudDecision Equals":"BLOCK","transaction.decisionReasonCode Equals":"CBF-201-SANCTIONED-JURISDICTION","transaction.recommendedAction Equals":"BLOCK_AND_ESCALATE_TO_COMPLIANCE"}},
+{"name":"BLOCK — high composite score (&gt; 60), offshore merchant + exotic currency + AML jurisdiction","inputs":{"transaction":{"transactionId":"TXN-BLOCK-SCORE-001","amount":25000.0,"currency":"XOF","cardIssuingCountry":"FR","merchantCountryCode":"BJ","merchantCategory":"MONEY_SERVICES","merchantIsOffshore":true,"merchantIsOnGreyList":true,"merchantIsOnRegulatedWhitelist":false,"ipCountryCode":"NG","sanctionedCountry":false,"highRiskAmlJurisdiction":true,"exoticCurrency":true,"mandatoryReporting":true,"travelDeclared":false,"crossBorderTransactionCountLast24Hours":8,"totalCrossBorderAmountLast24Hours":80000.0,"distinctCurrencyZonesLast24Hours":4,"customer":{"customerId":"CUST-003","residenceCountryCode":"FR","kycComplete":false,"hasVerifiedAddress":false,"hasIdDocument":true,"hasBusinessProfile":false,"riskTier":"HIGH","knownTransactionCountries":[],"travelNotifications":[]}}},"expected":{"transaction.fraudDecision Equals":"BLOCK","transaction.decisionReasonCode Equals":"CBF-202-HIGH-COMPOSITE-SCORE","transaction.recommendedAction Equals":"BLOCK_AND_INITIATE_EDD_SAR"}},
+{"name":"REVIEW — mid-range score (45): AML jurisdiction + undeclared spending surge","inputs":{"transaction":{"transactionId":"TXN-REVIEW-001","amount":3500.0,"currency":"USD","cardIssuingCountry":"US","merchantCountryCode":"NG","merchantCategory":"RETAIL","merchantIsOffshore":false,"merchantIsOnGreyList":false,"merchantIsOnRegulatedWhitelist":false,"ipCountryCode":"NG","sanctionedCountry":false,"highRiskAmlJurisdiction":true,"exoticCurrency":false,"mandatoryReporting":false,"travelDeclared":false,"crossBorderTransactionCountLast24Hours":3,"totalCrossBorderAmountLast24Hours":5000.0,"distinctCurrencyZonesLast24Hours":2,"customer":{"customerId":"CUST-004","residenceCountryCode":"US","kycComplete":true,"hasVerifiedAddress":true,"hasIdDocument":true,"hasBusinessProfile":false,"riskTier":"STANDARD","knownTransactionCountries":["MX"],"travelNotifications":[]}}},"expected":{"transaction.fraudDecision Equals":"REVIEW","transaction.riskScore.totalScore Equals":45,"transaction.decisionReasonCode Equals":"CBF-101-COMPLIANCE-REVIEW-REQUIRED"}},
+{"name":"KYC incomplete, high-value transaction — low-risk approval is withheld and reporting is mandatory","inputs":{"transaction":{"transactionId":"TXN-BLOCK-KYC-001","amount":15000.0,"currency":"GBP","cardIssuingCountry":"GB","merchantCountryCode":"AE","merchantCategory":"JEWELLERY","merchantIsOffshore":false,"merchantIsOnGreyList":false,"merchantIsOnRegulatedWhitelist":false,"ipCountryCode":"AE","sanctionedCountry":false,"highRiskAmlJurisdiction":false,"exoticCurrency":false,"mandatoryReporting":true,"travelDeclared":false,"crossBorderTransactionCountLast24Hours":2,"totalCrossBorderAmountLast24Hours":15000.0,"distinctCurrencyZonesLast24Hours":1,"customer":{"customerId":"CUST-005","residenceCountryCode":"GB","kycComplete":false,"hasVerifiedAddress":false,"hasIdDocument":false,"hasBusinessProfile":false,"riskTier":"STANDARD","knownTransactionCountries":[],"travelNotifications":[]}}},"expected":{"transaction.decisionReasonCode NotEquals":"CBF-001-LOW-RISK-APPROVED","transaction.riskScore.mandatoryReportingRequired Equals":true}}
+]}</value>
+    </property>
+  </properties>
+  <jobDescriptor>
+    <jsl:job id="simulation1" version="1.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+      <jsl:properties>
+        <jsl:property name="execution.ruleset.path" value="#{jobParameters['execution.ruleset.path']}"/>
+        <jsl:property name="execution.ruleapp.undeploy" value="#{jobParameters['execution.ruleapp.undeploy']}"/>
+        <jsl:property name="execution.flow.task" value="#{jobParameters['execution.flow.task']}"/>
+        <jsl:property name="execution.user.data" value="#{jobParameters['execution.user.data']}"/>
+        <jsl:property name="execution.estimated.scenario.count" value="5"/>
+        <jsl:property name="execution.scenario.persistence.policy" value="All"/>
+      </jsl:properties>
+      <jsl:listeners>
+        <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.JobListener"/>
+      </jsl:listeners>
+      <jsl:step id="execution1">
+        <jsl:listeners>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener"/>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener"/>
+        </jsl:listeners>
+        <jsl:chunk item-count="100">
+          <jsl:reader ref="odm.toolkit.testing.JsonScenarioReader">
+            <jsl:properties>
+              <jsl:property name="testCases" value="#{jobParameters['testCases']}"/>
+            </jsl:properties>
+          </jsl:reader>
+          <jsl:processor ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor"/>
+          <jsl:writer ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter"/>
+        </jsl:chunk>
+      </jsl:step>
+    </jsl:job>
+  </jobDescriptor>
+  <predicates>
+    <predicate id="transaction.fraudDecision Equals" name="transaction.fraudDecision Equals" operand="transaction.fraudDecision" operator="Equals"/>
+    <predicate id="transaction.decisionReasonCode Equals" name="transaction.decisionReasonCode Equals" operand="transaction.decisionReasonCode" operator="Equals"/>
+    <predicate id="transaction.recommendedAction Equals" name="transaction.recommendedAction Equals" operand="transaction.recommendedAction" operator="Equals"/>
+    <predicate id="transaction.riskScore.totalScore Equals" name="transaction.riskScore.totalScore Equals" operand="transaction.riskScore.totalScore" operator="Equals"/>
+    <predicate id="transaction.decisionReasonCode NotEquals" name="transaction.decisionReasonCode NotEquals" operand="transaction.decisionReasonCode" operator="NotEquals"/>
+    <predicate id="transaction.riskScore.mandatoryReportingRequired Equals" name="transaction.riskScore.mandatoryReportingRequired Equals" operand="transaction.riskScore.mandatoryReportingRequired" operator="Equals"/>
+  </predicates>
+</scenarioSuiteFormat>

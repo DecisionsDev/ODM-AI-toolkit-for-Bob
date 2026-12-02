@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ilog.rules.studio.model.base:RuleProject xmi:version="2.0"
     xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:com.ibm.rules.studio.model.validation="http://com.ibm.rules.studio/model/validation.ecore"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore"
     xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore"
@@ -63,4 +64,7 @@
     <name>resources</name>
   </modelFolders>
 
+  <modelFolders xsi:type="com.ibm.rules.studio.model.validation:ValidationFolder">
+    <name>.validation</name>
+  </modelFolders>
 </ilog.rules.studio.model.base:RuleProject>

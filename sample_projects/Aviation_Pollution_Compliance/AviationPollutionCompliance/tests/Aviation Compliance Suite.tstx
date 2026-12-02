@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenarioSuiteFormat xmlns="http://schemas.ibm.com/rules/cdi/format" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="Aviation Compliance Suite" displayName="Aviation Compliance Suite" locale="en-US">
+  <properties>
+    <property xsi:type="stringProperty" name="testCases" displayName="Test cases (JSON)">
+      <value>{"variables":{"request":"com.aviation.compliance.ComplianceRequest"},"tests":{"request.overallViolations EqualsUnordered":"request.overallViolations","request.totalPenaltyAmount Equals":"request.totalPenaltyAmount"},"scenarios":[
+{"name":"Compliant flight - no violation and no penalty","inputs":{"request":{"flight":{"aircraftId":"AC-1","flightNumber":"AF100","passengerCount":150,"distanceKm":1000.0,"fuelVolumeKg":5000.0,"co2EmissionsKg":10000.0,"noxEmissionsGrams":500.0,"particulateMatterMg":5000.0},"aircraft":{"aircraftId":"AC-1","certificationDate":"2015-06-01","ratedThrustKn":100.0},"airlineOperator":{"operatorId":"OP-1","operatorName":"SkyAir","annualCo2EmissionsMetricTons":5000.0,"baselineEmissions2019_2020":5000.0}}},"expected":{"request.overallViolations EqualsUnordered":[],"request.totalPenaltyAmount Equals":0.0}},
+{"name":"NOx emissions above 15 g/kN are an emissions-limit violation","inputs":{"request":{"flight":{"aircraftId":"AC-2","flightNumber":"AF200","noxEmissionsGrams":2000.0},"aircraft":{"aircraftId":"AC-2","certificationDate":"2015-06-01","ratedThrustKn":100.0}}},"expected":{"request.overallViolations EqualsUnordered":["EMISSIONS_LIMIT_VIOLATION"]}},
+{"name":"APU used while FEGP was available is a ground-operations violation","inputs":{"request":{"flight":{"aircraftId":"AC-3","flightNumber":"AF300","apuUsed":true,"fegpAvailable":true}}},"expected":{"request.overallViolations EqualsUnordered":["GROUND_OPERATIONS_VIOLATION"]}},
+{"name":"Missing aircraft ID is a monitoring violation","inputs":{"request":{"flight":{"flightNumber":"AF400"}}},"expected":{"request.overallViolations EqualsUnordered":["MONITORING_VIOLATION"]}},
+{"name":"Offset deficit of 1,000 t costs 100,000 in penalties","inputs":{"request":{"airlineOperator":{"operatorId":"OP-5","operatorName":"BigAir","annualCo2EmissionsMetricTons":20000.0,"baselineEmissions2019_2020":10000.0,"offsetCreditsPurchased":9000.0}}},"expected":{"request.totalPenaltyAmount Equals":100000.0}}
+]}</value>
+    </property>
+  </properties>
+  <jobDescriptor>
+    <jsl:job id="simulation1" version="1.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+      <jsl:properties>
+        <jsl:property name="execution.ruleset.path" value="#{jobParameters['execution.ruleset.path']}"/>
+        <jsl:property name="execution.ruleapp.undeploy" value="#{jobParameters['execution.ruleapp.undeploy']}"/>
+        <jsl:property name="execution.flow.task" value="#{jobParameters['execution.flow.task']}"/>
+        <jsl:property name="execution.user.data" value="#{jobParameters['execution.user.data']}"/>
+        <jsl:property name="execution.estimated.scenario.count" value="5"/>
+        <jsl:property name="execution.scenario.persistence.policy" value="All"/>
+      </jsl:properties>
+      <jsl:listeners>
+        <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.JobListener"/>
+      </jsl:listeners>
+      <jsl:step id="execution1">
+        <jsl:listeners>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener"/>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener"/>
+        </jsl:listeners>
+        <jsl:chunk item-count="100">
+          <jsl:reader ref="odm.toolkit.testing.JsonScenarioReader">
+            <jsl:properties>
+              <jsl:property name="testCases" value="#{jobParameters['testCases']}"/>
+            </jsl:properties>
+          </jsl:reader>
+          <jsl:processor ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor"/>
+          <jsl:writer ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter"/>
+        </jsl:chunk>
+      </jsl:step>
+    </jsl:job>
+  </jobDescriptor>
+  <predicates>
+    <predicate id="request.overallViolations EqualsUnordered" name="request.overallViolations EqualsUnordered" operand="request.overallViolations" operator="EqualsUnordered"/>
+    <predicate id="request.totalPenaltyAmount Equals" name="request.totalPenaltyAmount Equals" operand="request.totalPenaltyAmount" operator="Equals"/>
+  </predicates>
+</scenarioSuiteFormat>

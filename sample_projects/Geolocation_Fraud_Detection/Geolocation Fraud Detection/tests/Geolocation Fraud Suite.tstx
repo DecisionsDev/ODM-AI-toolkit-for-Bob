@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenarioSuiteFormat xmlns="http://schemas.ibm.com/rules/cdi/format" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="Geolocation Fraud Suite" displayName="Geolocation Fraud Suite" locale="en-US">
+  <properties>
+    <property xsi:type="stringProperty" name="testCases" displayName="Test cases (JSON)">
+      <value>{"variables":{"transaction":"com.fraud.geolocation.Transaction"},"tests":{"transaction.fraudDecision Equals":"transaction.fraudDecision","transaction.riskScore.totalScore Equals":"transaction.riskScore.totalScore","transaction.decisionReasonCode Equals":"transaction.decisionReasonCode","transaction.riskScore.triggeredRules EqualsUnordered":"transaction.riskScore.triggeredRules"},"scenarios":[
+{"name":"APPROVE - clean domestic transaction in a known country","inputs":{"transaction":{"transactionId":"TXN-G1","amount":50.0,"currency":"EUR","cardType":"CHIP","merchantLocation":{"latitude":48.85,"longitude":2.35,"country":"France","countryCode":"FR","city":"Paris"},"customer":{"customerId":"C1","knownTransactionCountries":["FR"]}}},"expected":{"transaction.fraudDecision Equals":"APPROVE","transaction.riskScore.totalScore Equals":0}},
+{"name":"REVIEW - missing merchant location","inputs":{"transaction":{"transactionId":"TXN-G2","amount":50.0,"currency":"EUR","customer":{"customerId":"C2","knownTransactionCountries":["FR"]},"cardType":"ONLINE"}},"expected":{"transaction.decisionReasonCode Equals":"GEO-001-MISSING-MERCHANT-LOCATION"}},
+{"name":"REVIEW - high-risk country as the only signal scores 30","inputs":{"transaction":{"transactionId":"TXN-G3","amount":200.0,"currency":"USD","merchantLocation":{"latitude":35.69,"longitude":51.39,"country":"Iran","countryCode":"IR","city":"Tehran"},"customer":{"customerId":"C3","knownTransactionCountries":["IR"]},"cardType":"ONLINE"}},"expected":{"transaction.riskScore.totalScore Equals":30,"transaction.fraudDecision Equals":"REVIEW"}},
+{"name":"SCORE - impossible travel Paris to Sydney scores 40","inputs":{"transaction":{"transactionId":"TXN-G4","amount":300.0,"currency":"AUD","merchantLocation":{"latitude":-33.87,"longitude":151.21,"country":"Australia","countryCode":"AU","city":"Sydney"},"previousTransactionLocation":{"latitude":48.85,"longitude":2.35,"country":"France","countryCode":"FR","city":"Paris"},"customer":{"customerId":"C4","knownTransactionCountries":["AU","FR"]},"cardType":"ONLINE"}},"expected":{"transaction.riskScore.totalScore Equals":40,"transaction.riskScore.triggeredRules EqualsUnordered":["IMPOSSIBLE_TRAVEL"]}},
+{"name":"REVIEW - VPN usage flags an IP location mismatch (score 25)","inputs":{"transaction":{"transactionId":"TXN-G5","amount":80.0,"currency":"EUR","cardType":"ONLINE","merchantLocation":{"latitude":48.85,"longitude":2.35,"country":"France","countryCode":"FR","city":"Paris"},"deviceInfo":{"deviceFingerprint":"FP-1","ipAddress":"10.0.0.1","vpnDetected":true},"customer":{"customerId":"C5","knownTransactionCountries":["FR"]}}},"expected":{"transaction.riskScore.totalScore Equals":25,"transaction.fraudDecision Equals":"REVIEW"}}
+]}</value>
+    </property>
+  </properties>
+  <jobDescriptor>
+    <jsl:job id="simulation1" version="1.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+      <jsl:properties>
+        <jsl:property name="execution.ruleset.path" value="#{jobParameters['execution.ruleset.path']}"/>
+        <jsl:property name="execution.ruleapp.undeploy" value="#{jobParameters['execution.ruleapp.undeploy']}"/>
+        <jsl:property name="execution.flow.task" value="#{jobParameters['execution.flow.task']}"/>
+        <jsl:property name="execution.user.data" value="#{jobParameters['execution.user.data']}"/>
+        <jsl:property name="execution.estimated.scenario.count" value="5"/>
+        <jsl:property name="execution.scenario.persistence.policy" value="All"/>
+      </jsl:properties>
+      <jsl:listeners>
+        <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.JobListener"/>
+      </jsl:listeners>
+      <jsl:step id="execution1">
+        <jsl:listeners>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener"/>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener"/>
+        </jsl:listeners>
+        <jsl:chunk item-count="100">
+          <jsl:reader ref="odm.toolkit.testing.JsonScenarioReader">
+            <jsl:properties>
+              <jsl:property name="testCases" value="#{jobParameters['testCases']}"/>
+            </jsl:properties>
+          </jsl:reader>
+          <jsl:processor ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor"/>
+          <jsl:writer ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter"/>
+        </jsl:chunk>
+      </jsl:step>
+    </jsl:job>
+  </jobDescriptor>
+  <predicates>
+    <predicate id="transaction.fraudDecision Equals" name="transaction.fraudDecision Equals" operand="transaction.fraudDecision" operator="Equals"/>
+    <predicate id="transaction.riskScore.totalScore Equals" name="transaction.riskScore.totalScore Equals" operand="transaction.riskScore.totalScore" operator="Equals"/>
+    <predicate id="transaction.decisionReasonCode Equals" name="transaction.decisionReasonCode Equals" operand="transaction.decisionReasonCode" operator="Equals"/>
+    <predicate id="transaction.riskScore.triggeredRules EqualsUnordered" name="transaction.riskScore.triggeredRules EqualsUnordered" operand="transaction.riskScore.triggeredRules" operator="EqualsUnordered"/>
+  </predicates>
+</scenarioSuiteFormat>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>account-monitoring</name>
+  <uuid>993e0e43-ae92-4aeb-aee2-bc936437c01e</uuid>
+  <documentation><![CDATA[Rules for dormant account reactivation and rapid fund movement]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

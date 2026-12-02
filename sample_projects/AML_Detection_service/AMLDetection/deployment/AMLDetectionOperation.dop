@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<com.ibm.rules.studio.model.decisionservice:Operation xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore" xmlns:ilog.rules.studio.model.query.extractor="http://ilog.rules.studio/model/query/extractor.ecore" rulesetName="AML_Detection_Ruleset" usingRuleflow="true" ruleflowName="aml-detection-ruleflow" targetRuleProjectName="AMLDetection">
+  <name>AMLDetectionOperation</name>
+  <uuid>d6e2cc10-6b70-4b81-bb82-af3e5ec5dbca</uuid>
+  <referencedVariables variableName="request" variableSetName="AMLDetectionParameters" direction="IN_OUT">
+    <variableSet href="../rules/AMLDetectionParameters.var#0b306767-81e0-49fe-b9f5-e03818f44e55"/>
+  </referencedVariables>
+  <ruleflow href="../rules/aml-detection-ruleflow.rfl#8552adb5-c625-470c-ad89-b88592a854b0"/>
+  <extractor xsi:type="ilog.rules.studio.model.query.extractor:QueryExtractor" name="AMLDetectionOperation_extractor" validator="Default Validator"/>
+  <targetRuleProject href="../../AMLDetection#7b2928ab-a387-47cf-baf1-e9a668555678"/>
+</com.ibm.rules.studio.model.decisionservice:Operation>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ilog.rules.studio.model.base:RuleProject xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore" xmlns:ilog.rules.studio.model.bom="http://ilog.rules.studio/model/bom.ecore" xmlns:ilog.rules.studio.model.query="http://ilog.rules.studio/model/query.ecore" xmlns:ilog.rules.studio.model.rule="http://ilog.rules.studio/model/rule.ecore" xmlns:ilog.rules.studio.model.xom="http://ilog.rules.studio/model/xom.ecore" buildMode="DecisionEngine" isADecisionService="true" migrationFlag="3" MigratedToOperationId="b8f3c2d1-9a7e-4f5b-8c6d-1e2f3a4b5c6d">
+<ilog.rules.studio.model.base:RuleProject xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:com.ibm.rules.studio.model.validation="http://com.ibm.rules.studio/model/validation.ecore" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore" xmlns:ilog.rules.studio.model.bom="http://ilog.rules.studio/model/bom.ecore" xmlns:ilog.rules.studio.model.query="http://ilog.rules.studio/model/query.ecore" xmlns:ilog.rules.studio.model.rule="http://ilog.rules.studio/model/rule.ecore" xmlns:ilog.rules.studio.model.xom="http://ilog.rules.studio/model/xom.ecore" buildMode="DecisionEngine" isADecisionService="true" migrationFlag="3" MigratedToOperationId="b8f3c2d1-9a7e-4f5b-8c6d-1e2f3a4b5c6d">
   <name>Loan Compliance Service</name>
   <uuid>a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d</uuid>
   <outputLocation>output</outputLocation>
@@ -28,5 +29,8 @@
   </modelFolders>
   <modelFolders xsi:type="ilog.rules.studio.model.base:ResourceFolder">
     <name>resources</name>
+  </modelFolders>
+  <modelFolders xsi:type="com.ibm.rules.studio.model.validation:ValidationFolder">
+    <name>.validation</name>
   </modelFolders>
 </ilog.rules.studio.model.base:RuleProject>

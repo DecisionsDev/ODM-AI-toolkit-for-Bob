@@ -5,7 +5,7 @@
 Build production-ready IBM ODM Decision Services in minutes, not days. This toolkit turns natural language descriptions and policy documents into complete, deployable ODM rule projects. It comes in two forms:
 
 - 🔵 **ODM Rule Designer Bob mode**: a custom mode for [IBM Bob](https://bob.ibm.com)
-- 🛠️ **ODM Designer skill**: the [`odm-builder`](skills/odm-builder/SKILL.md) skill for Claude, IBM Bob, and any agent that supports the open [Agent Skills](https://agentskills.io) format. It creates new projects and also **modifies, reviews existing ones**
+- 🛠️ **ODM Builder skill**: the [`odm-builder`](skills/odm-builder/SKILL.md) skill for Claude, IBM Bob, and any agent that supports the open [Agent Skills](https://agentskills.io) format. It creates new projects and also **modifies, reviews existing ones**
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![ODM](https://img.shields.io/badge/ODM-9.x-green.svg)](https://www.ibm.com/products/operational-decision-manager)
@@ -69,18 +69,18 @@ Both paths produce the same kind of ODM project. They differ in where they run, 
 | If you… | Pick |
 |---|---|
 | Only use IBM Bob and want the quickest start: import one file, select the mode, describe your rules | 🔵 **ODM Rule Designer Bob mode** |
-| Use Claude or another agent, or want the same behavior in several tools | 🛠️ **ODM Designer skill** |
-| Need to modify an existing project: add or change rules, extend the model, fix a failing build | 🛠️ **ODM Designer skill** |
-| Need to review an existing project, find why a rule never fires, or design the ruleflow | 🛠️ **ODM Designer skill** |
-| Need to deploy to Decision Center or the Rule Execution Server | 🛠️ **ODM Designer skill** |
-| Work on ODM 9.0 to latest version | 🛠️ **ODM Designer skill** (the mode builds with JDK 21 only) |
-| Want a team to share the same ODM guidance by committing it with the project | 🛠️ **ODM Designer skill** (per-project install) |
+| Use Claude or another agent, or want the same behavior in several tools | 🛠️ **ODM Builder skill** |
+| Need to modify an existing project: add or change rules, extend the model, fix a failing build | 🛠️ **ODM Builder skill** |
+| Need to review an existing project, find why a rule never fires, or design the ruleflow | 🛠️ **ODM Builder skill** |
+| Need to deploy to Decision Center or the Rule Execution Server | 🛠️ **ODM Builder skill** |
+| Work on ODM 9.0 to latest version | 🛠️ **ODM Builder skill** (the mode builds with JDK 21 only) |
+| Want a team to share the same ODM guidance by committing it with the project | 🛠️ **ODM Builder skill** (per-project install) |
 
-New to the toolkit and unsure? Start with the ODM Rule Designer Bob mode if you use Bob, or with the ODM Designer skill if you don't. You can add the other later: both write the same project layout.
+New to the toolkit and unsure? Start with the ODM Rule Designer Bob mode if you use Bob, or with the ODM Builder skill if you don't. You can add the other later: both write the same project layout.
 
 > **Using both in Bob:** this repository's [`.bob/rules-*/AGENTS.md`](.bob/rules-agent/AGENTS.md) files already tell Bob's Agent, Plan and Ask modes to follow the skill. The 🎯 ODM Rule Designer mode works from its own built-in instructions.
 
-➡️ [Quick Start: ODM Rule Designer Bob mode](#-quick-start-odm-rule-designer-bob-mode) · [Quick Start: ODM Designer skill](#-quick-start-odm-designer-skill)
+➡️ [Quick Start: ODM Rule Designer Bob mode](#-quick-start-odm-rule-designer-bob-mode) · [Quick Start: ODM Builder skill](#-quick-start-odm-builder-skill)
 
 ---
 
@@ -96,7 +96,7 @@ New to the toolkit and unsure? Start with the ODM Rule Designer Bob mode if you 
   | 9.5.x, 9.6.x | 21 | 17 |
 
 
-  Set `ODM_JAVA_HOME` if that JDK isn't your default. IBM Semeru OpenJ9 is recommended. The ODM Designer skill picks the JDK for you from the compiler's ODM release; the ODM Rule Designer Bob mode always builds with JDK 21.
+  Set `ODM_JAVA_HOME` if that JDK isn't your default. IBM Semeru OpenJ9 is recommended. The ODM Builder skill picks the JDK for you from the compiler's ODM release; the ODM Rule Designer Bob mode always builds with JDK 21.
 - **Docker or Podman** (optional): to fetch the rules compiler when you have no local ODM installation
 
 ---
@@ -129,7 +129,7 @@ Change the LLM attribution mode to avoid the following message at the end of gen
 
 ### 2️⃣ Set Up the ODM Build Command (One-Time Setup)
 
-Before creating or modifying ODM projects, put the ODM Build Command compiler in your workspace directory. The mode uses it to validate and build Decision Services. (The ODM Designer skill does this step for you.)
+Before creating or modifying ODM projects, put the ODM Build Command compiler in your workspace directory. The mode uses it to validate and build Decision Services. (The ODM Builder skill does this step for you.)
 
 **Choose one of the following methods:**
 
@@ -204,7 +204,7 @@ Then [import the generated project into Rule Designer](#️-import-a-generated-p
 
 ---
 
-## 🛠️ Quick Start: ODM Designer skill
+## 🛠️ Quick Start: ODM Builder skill
 
 The [`odm-builder`](skills/odm-builder/SKILL.md) skill packages the ODM expertise as an [Agent Skill](https://agentskills.io): instructions, reference guides and a small Java CLI (`odm.jar`, JDK only, no Python or Maven). The CLI generates all XML boilerplate (`.ruleproject`, `.rfl`, `.dop`, `.var`, build `.properties`…) with consistent UUIDs and cross-links, so the agent only writes the Java classes, the BOM and vocabulary, and the BAL rule bodies.
 
@@ -445,7 +445,7 @@ ODM-AI-toolkit-for-Bob/
 ├── .bob/                          # Bob rules (ask, plan, agent) that point to the skill
 ├── buildcommand/                  # Rules compiler, installed locally (licensed, not committed)
 ├── skills/
-│   └── odm-builder/         # ODM Designer skill
+│   └── odm-builder/         # ODM Builder skill
 │       ├── SKILL.md               # Skill entry point
 │       ├── references/            # Guides loaded on demand
 │       ├── scripts/               # odm CLI (odm.jar + Odm.java source)
@@ -498,7 +498,7 @@ For general ODM questions, visit the [ODM Community](https://community.ibm.com/c
 
 **Current**:
 - [x] ODM Rule Designer Bob mode
-- [x] ODM Designer skill (`odm-builder`; Claude, IBM Bob, other agents) with the `odm` CLI
+- [x] ODM Builder skill (`odm-builder`; Claude, IBM Bob, other agents) with the `odm` CLI
 - [x] Decision Center deployment
 - [x] RuleApp deployment to the Rule Execution Server
 
