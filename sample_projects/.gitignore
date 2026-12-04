@@ -22,3 +22,6 @@
 *.sem
 
 # Made with Bob
+
+# Decision Center export archives (odm export): rebuilt on demand
+*/*.zip

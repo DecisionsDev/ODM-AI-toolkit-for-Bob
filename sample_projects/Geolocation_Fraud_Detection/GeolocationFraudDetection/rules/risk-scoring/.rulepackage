@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+
+  <name>risk-scoring</name>
+
+  <uuid>7ab0fe8a-c924-416b-beaf-9eb01f2232a4</uuid>
+
+  <documentation><![CDATA[Risk scoring rules that assign numeric risk points based on detected
+geolocation anomalies and set the confidence level of the fraud assessment.
+Executed in RetePlus mode after pre-screening to accumulate scores from all triggered signals.]]></documentation>
+
+</ilog.rules.studio.model.base:RulePackage>

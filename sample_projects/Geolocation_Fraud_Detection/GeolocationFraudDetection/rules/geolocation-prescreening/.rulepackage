@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+
+  <name>geolocation-prescreening</name>
+
+  <uuid>392607cd-851c-4e37-9ed9-fed682086635</uuid>
+
+  <documentation><![CDATA[Geolocation pre-screening rules that detect impossible travel,
+high-risk countries, IP-to-merchant location mismatches, unusual transaction corridors,
+velocity anomalies across countries, and card-present vs card-not-present location anomalies.
+Executed in RetePlus mode for parallel pattern matching across all geolocation signals.]]></documentation>
+
+</ilog.rules.studio.model.base:RulePackage>

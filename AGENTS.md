@@ -70,15 +70,12 @@ If your agent doesn't load skills automatically, read `skills/odm-builder/SKILL.
 
 ## Dependency Analysis (Mandatory Before Writing Rules)
 
-Before writing a single `.brl` rule or `.rfl` ruleflow, complete a dependency analysis. See [AI_Context.md §10](AI_Context.md) for the full workflow. In brief:
+Before writing a single `.brl` rule or `.rfl` ruleflow, complete a dependency analysis. The skill's [`references/ruleflow-design.md`](skills/odm-builder/references/ruleflow-design.md) and `odm deps` are the reference; see also [AI_Context.md §10](AI_Context.md). In brief:
 
-1. Build a **Read/Write matrix** — which RuleTask reads and writes which fields.
-2. Derive **task execution order** from the matrix (data-flow dependencies between tasks).
-3. Choose the **execution mode** for each RuleTask based on dependencies *within* the task:
-   - `Fastpath` — rules are independent of each other within the task (no intra-task re-evaluation needed). Default mode.
-   - `Sequential` — rules must fire in order within the task but none reacts to another rule's output in the same pass.
-   - `RetePlus` — rules within the task depend on each other's output (rule B reads a field written by rule A in the same task); full Rete re-evaluation after every firing.
-4. Identify **mutual exclusion groups** — rules in the same RetePlus task that must not both fire share a guard on the decision field (e.g., `fraudDecision is "PENDING"`).
+1. Build a **Read/Write matrix** — which rule package reads and writes which fields (`odm deps` prints it).
+2. Derive **task execution order** from the matrix (data-flow dependencies between packages).
+3. **Every RuleTask uses `Fastpath`, always.** Never `RetePlus` or `Sequential`: `odm init` and `odm ruleflow` refuse them, `odm check` warns, and `odm export` refuses the project. When rules *within* a package depend on each other's output (rule B reads a field written by rule A), split the package into sequential packages so the order is explicit in the ruleflow.
+4. Identify **mutual exclusion groups** — rules that must not both fire share a guard on the decision field (e.g., `fraudDecision is "PENDING"`).
 5. Ask the user to validate the ordering before generating any project files.
 6. Create a `glossary.md` or `DEPENDENCIES.md` in the project root documenting the above.
 

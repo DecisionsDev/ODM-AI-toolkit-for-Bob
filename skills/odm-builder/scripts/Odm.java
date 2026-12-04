@@ -2252,7 +2252,7 @@ public class Odm {
         return 0;
     }
 
-    static final Pattern ANY_UUID = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+    static final Pattern ANY_UUID = Pattern.compile("([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"); // group 1 = whole UUID, for findAll
     /** What UUID.randomUUID() (so `odm init`, `odm rule`, Rule Designer) produces: version 4, variant 8-b. */
     static final Pattern UUID_V4 = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}");
 
@@ -2352,17 +2352,33 @@ public class Odm {
                 final Path root = rp;
                 try (Stream<Path> s = Files.walk(root)) {
                     files = s.filter(Files::isRegularFile).filter(p -> !root.relativize(p).getName(0).toString().equals("output"))
-                            .filter(p -> List.of(".ruleproject", ".dop", ".bom", ".project").contains(ext(p))).collect(Collectors.toList());
+                            .filter(p -> List.of(".ruleproject", ".dop", ".dep", ".var", ".bom", ".project").contains(ext(p))).collect(Collectors.toList());
                 }
+                // Names and links inside the files (hrefs carry the name percent-encoded, e.g. "Loan%20Service.dop")
                 for (Path f : files) {
                     String t = read(f), n = t.replace(quote(oldName), rename).replace(oldName, rename);
                     if (!n.equals(t)) { Files.writeString(f, n, StandardCharsets.UTF_8); System.out.println("updated: " + rel(f)); }
                 }
+                // Files named after the project (e.g. "<old>Operation.dop", "<old>Parameters.var", "<old>.dep"), so the links above resolve
+                for (Path f : files) {
+                    String fn = f.getFileName().toString();
+                    if (!fn.contains(oldName) || ext(f).equals(".project") || ext(f).equals(".ruleproject")) continue;
+                    Path to = f.resolveSibling(fn.replace(oldName, rename));
+                    if (Files.exists(to)) throw new Fail("cannot rename " + rel(f) + ": " + rel(to) + " already exists");
+                    Files.move(f, to);
+                    System.out.println("renamed: " + rel(f) + " -> " + to.getFileName());
+                }
                 if (!target.equals(rp)) { Files.move(rp, target); System.out.println("renamed: " + rel(rp) + " -> " + rel(target)); }
                 rp = target;
-                // build .properties files next to the project that name it
+                // build .properties files next to the project that name it (the dep key follows the .dep <name>, renamed above)
                 for (Path pf : glob(rp.getParent(), ".properties")) {
-                    String t = read(pf), n = t.replace("project = " + oldName, "project = " + rename).replace(oldName + "/output", rename + "/output");
+                    String t = read(pf);
+                    String n = t.replace("project = " + oldName, "project = " + rename).replace(oldName + "/output", rename + "/output");
+                    Matcher dm = Pattern.compile("(?m)^(dep\\s*=\\s*)(.*)$").matcher(n);
+                    StringBuilder sb = new StringBuilder();
+                    while (dm.find()) dm.appendReplacement(sb, Matcher.quoteReplacement(dm.group(1) + dm.group(2).replace(oldName, rename)));
+                    dm.appendTail(sb);
+                    n = sb.toString();
                     if (!n.equals(t)) { Files.writeString(pf, n, StandardCharsets.UTF_8); System.out.println("updated: " + rel(pf)); }
                 }
             }
@@ -3028,7 +3044,7 @@ public class Odm {
     static final Cmd CHECK = new Cmd("check", "consistency, lint and best-practice checks", List.of("project"), List.of(
             Opt.flag("no-lint", "skip BAL/decision-table lint and best-practice warnings")));
     static final Cmd FIX = new Cmd("fix", "repair a project so Decision Center accepts it (.project/.classpath, <targets>, name)", List.of("project"), List.of(
-            Opt.val("rename", null, "rename the rule project (folder, .ruleproject, .dop, .bom, build .properties) to this camelCase name"),
+            Opt.val("rename", null, "rename the rule project (folder, .ruleproject, .dop, .dep, .var, .bom, files named after it, build .properties) to this camelCase name"),
             Opt.flag("fastpath", "also set every ruleflow task to Fastpath (run `odm deps` first: rules that chain inside a task need splitting)"),
             Opt.flag("new-uuids", "replace every UUID by a fresh random one (placeholder or copied UUIDs clash in Decision Center)")));
     static final Cmd DEPS = new Cmd("deps", "rule dependencies (who writes what others read) vs the ruleflow order",

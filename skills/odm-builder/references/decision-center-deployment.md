@@ -29,7 +29,7 @@ java -jar <skill>/scripts/odm.jar check <parent>/<Name>
 java -jar <skill>/scripts/odm.jar build <parent>/<Name>.properties
 ```
 
-`fix` writes the missing `.project` and `.classpath` files, removes `<targets>` from the `.dep`, and with `--rename` renames the project folder, `.ruleproject`, `.dop`, `.bom` and the build `.properties`. With `--fastpath` it sets every ruleflow task to Fastpath: run `odm deps` first, because rules that chain inside one task need to be split into sequential packages. It never edits rules, vocabulary or XOM sources. Rebuild afterwards: the archive must come from a fresh `odm build`.
+`fix` writes the missing `.project` and `.classpath` files, removes `<targets>` from the `.dep`, and with `--rename` renames the project folder, the name and links inside `.ruleproject`, `.dop`, `.dep`, `.var` and `.bom`, the files named after the project (such as `<Name>Operation.dop`, `<Name>Parameters.var`, `<Name>.dep`), and the `project`, `output` and `dep` keys of the build `.properties`. With `--fastpath` it sets every ruleflow task to Fastpath: run `odm deps` first, because rules that chain inside one task need to be split into sequential packages. It never edits rules, vocabulary or XOM sources. Rebuild afterwards: the archive must come from a fresh `odm build`.
 
 It prints the absolute archive path, which the MCP tool needs. The archive uses the same layout as a Rule Designer publish:
 

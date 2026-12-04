@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>approval</name>
+  <uuid>c5df7074-80f4-4691-9afc-8ee1f2d7a6fc</uuid>
+  <documentation><![CDATA[Approves an eligible loan once pricing has set its interest rate]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

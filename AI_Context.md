@@ -38,13 +38,13 @@ Rule                    : the airline operator of 'the request'
 ## 2. Project layout on disk
 
 Every Decision Service lives under `sample_projects/<Project_Dir>/`. Inside that directory are two sibling
-folders: the Rule Project (name may contain spaces) and the XOM Java project. Each project dir also
+folders: the Rule Project (camelCase name, no spaces: `odm export` refuses spaces) and the XOM Java project. Each project dir also
 contains a build properties file and an `AI_Context.md`.
 
 ```
 sample_projects/
 ├── Loan_Compliance_Service/
-│   ├── Loan Compliance Service/            <- Rule Project (contains .ruleproject)
+│   ├── LoanComplianceService/              <- Rule Project (contains .ruleproject)
 │   │   ├── .ruleproject                    XML: project identity, XOM/BOM paths, folders
 │   │   ├── bom/
 │   │   │   ├── loan-compliance.bom         plain text BOM
@@ -53,21 +53,23 @@ sample_projects/
 │   │   ├── rules/
 │   │   │   ├── LoanComplianceParameters.var    XML: ruleset variables (input/output objects)
 │   │   │   ├── loan-compliance-ruleflow.rfl    XML: execution order of rule packages
-│   │   │   ├── validation/                     one folder = one rule package
+│   │   │   ├── initialization/                 one folder = one rule package
+│   │   │   ├── validation/
 │   │   │   │   ├── .rulepackage
 │   │   │   │   └── check-age.brl
-│   │   │   └── pricing/interest-rate-by-credit-score.dta
+│   │   │   ├── pricing/interest-rate-by-credit-score.dta
+│   │   │   └── approval/
 │   │   ├── deployment/
 │   │   │   ├── LoanComplianceOperation.dop
 │   │   │   └── <name>.dep
 │   │   └── queries/  resources/  templates/    usually only .placeholder files
 │   ├── loan-compliance-xom/
 │   │   └── src/com/loan/compliance/*.java
-│   ├── Loan_Compliance_Service.properties  <- Build Command properties (paths relative to here)
+│   ├── LoanCompliance.properties           <- Build Command properties (paths relative to here)
 │   ├── AI_Context.md
 │   └── README.md
 └── CrossBorder_Fraud_Detection/            <- example of a fully-committed project
-    ├── CrossBorderFraudDetection/          <- Rule Project name (no spaces in this case)
+    ├── CrossBorderFraudDetection/          <- Rule Project name
     ├── cross-border-fraud-xom/
     │   ├── lib/   src/   bin/
     │   └── src/com/fraud/crossborder/*.java
@@ -115,12 +117,12 @@ Every artifact carries its own UUID (`<uuid>` in XML, `property uuid` in `.bom`,
 
 ### 4.1 `.ruleproject`
 
-Excerpt from `Loan Compliance Service/.ruleproject`:
+Excerpt from `LoanComplianceService/.ruleproject`:
 
 ```xml
-<ilog.rules.studio.model.base:RuleProject xmi:version="2.0" ... buildMode="DecisionEngine" isADecisionService="true" migrationFlag="3" MigratedToOperationId="b8f3c2d1-9a7e-4f5b-8c6d-1e2f3a4b5c6d">
-  <name>Loan Compliance Service</name>
-  <uuid>a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d</uuid>
+<ilog.rules.studio.model.base:RuleProject xmi:version="2.0" ... buildMode="DecisionEngine" isADecisionService="true" migrationFlag="3" MigratedToOperationId="09cb0c32-d4ab-4065-a37d-88ae6f2e8538">
+  <name>LoanComplianceService</name>
+  <uuid>1d3614c4-c38d-4664-b99c-bc6b2d6563f6</uuid>
   <outputLocation>output</outputLocation>
   <categories>any</categories>
   <paths xsi:type="ilog.rules.studio.model.xom:XOMPath" pathID="XOM">
@@ -128,7 +130,7 @@ Excerpt from `Loan Compliance Service/.ruleproject`:
     <entries xsi:type="ilog.rules.studio.model.xom:SystemXOMPathEntry" name="loan-compliance-xom" url="platform:/loan-compliance-xom" kind="JAVA_PROJECT"/>
   </paths>
   <paths xsi:type="ilog.rules.studio.model.bom:BOMPath" pathID="BOM">
-    <entries xsi:type="ilog.rules.studio.model.bom:BOMEntry" name="loan-compliance" url="platform:/Loan Compliance Service/bom/loan-compliance.bom" origin="xom:/Loan Compliance Service/loan-compliance-xom"/>
+    <entries xsi:type="ilog.rules.studio.model.bom:BOMEntry" name="loan-compliance" url="platform:/LoanComplianceService/bom/loan-compliance.bom" origin="xom:/LoanComplianceService/loan-compliance-xom"/>
   </paths>
   <modelFolders xsi:type="ilog.rules.studio.model.base:SourceFolder"><name>rules</name></modelFolders>
   <modelFolders xsi:type="ilog.rules.studio.model.bom:BOMFolder"><name>bom</name></modelFolders>
@@ -160,8 +162,8 @@ Excerpt from `bom/loan-compliance.bom`:
 
 ```
 property loadGetterSetterAsProperties "true"
-property origin "xom:/Loan Compliance Service/loan-compliance-xom"
-property uuid "c1d2e3f4-a5b6-7c8d-9e0f-1a2b3c4d5e6f"
+property origin "xom:/LoanComplianceService/loan-compliance-xom"
+property uuid "a511819e-8bf9-441c-9c3f-93d7c5bcaecb"
 package com.loan.compliance;
 
 public class Applicant
@@ -219,7 +221,7 @@ Excerpt from `bom/loan-compliance_en_US.voc`:
 
 ```
 # Vocabulary Properties
-uuid = d1e2f3a4-b5c6-7d8e-9f0a-1b2c3d4e5f6a
+uuid = bce31c41-b6a8-49ba-97fb-8f95ed57df4e
 
 com.loan.compliance.Applicant#concept.label = applicant
 com.loan.compliance.Applicant.creditScore#phrase.navigation = {credit score} of {this}
@@ -253,7 +255,7 @@ All tokens inside `{…}` must be **all-lowercase** — case mismatch causes `"T
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <b2x:translation xmlns:b2x="http://schemas.ilog.com/JRules/1.3/Translation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://schemas.ilog.com/JRules/1.3/Translation ilog/rules/schemas/1_3/b2x.xsd">
-    <id>e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b</id>
+    <id>5771c393-73eb-489d-bd16-061e1ebc489d</id>
     <lang>ARL</lang>
 </b2x:translation>
 ```
@@ -263,7 +265,7 @@ All tokens inside `{…}` must be **all-lowercase** — case mismatch causes `"T
 ```xml
 <ilog.rules.studio.model.base:VariableSet xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
   <name>LoanComplianceParameters</name>
-  <uuid>f1a2b3c4-d5e6-7f8a-9b0c-1d2e3f4a5b6c</uuid>
+  <uuid>74baf84c-d0ed-41b5-86e8-a6d487d1b28a</uuid>
   <variables name="request" type="com.loan.compliance.LoanRequest" initialValue="new com.loan.compliance.LoanRequest()" verbalization="the request"/>
 </ilog.rules.studio.model.base:VariableSet>
 ```
@@ -279,7 +281,7 @@ causes NullPointerException before the first rule fires).
 ```xml
 <ilog.rules.studio.model.brl:ActionRule xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.brl="http://ilog.rules.studio/model/brl.ecore">
   <name>check-age</name>
-  <uuid>d5e6f7a8-b9c0-1d2e-3f4a-5b6c7d8e9f0a</uuid>
+  <uuid>03f4966c-c72d-4322-9872-304ef10071ac</uuid>
   <locale>en_US</locale>
   <definition><![CDATA[if
     the applicant of 'the request' is not null
@@ -320,7 +322,7 @@ Structure (Loan `pricing/interest-rate-by-credit-score.dta`, abridged):
 ```xml
 <model.dt:DecisionTable xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:model.dt="http://ilog.rules.studio/model/dt.ecore">
   <name>interest-rate-by-credit-score</name>
-  <uuid>c4d5e6f7-a8b9-0c1d-2e3f-4a5b6c7d8e9f</uuid>
+  <uuid>33ef29bc-7c60-441f-9a36-b816afd20ed4</uuid>
   <categories>any</categories>
   <locale>en_US</locale>
   <definition>
@@ -361,7 +363,7 @@ risk-score decision table.
 ```xml
 <ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
   <name>pricing</name>
-  <uuid>b3c4d5e6-f7a8-9b0c-1d2e-3f4a5b6c7d8e</uuid>
+  <uuid>cc6e65d9-a257-4ce9-b186-3ead817fd677</uuid>
   <documentation><![CDATA[Interest rate pricing rules based on credit score]]></documentation>
 </ilog.rules.studio.model.base:RulePackage>
 ```
@@ -376,10 +378,10 @@ The ruleflow is XML that wraps an inner `<Ruleflow>` document. Each `RuleTask` r
 <RuleTask ExecutionMode="Fastpath" ExitCriteria="None" Identifier="task_1" Ordering="Default">
   <RuleList><Package Name="validation"/></RuleList>
 </RuleTask>
-<RuleTask ExecutionMode="Sequential" ExitCriteria="None" Identifier="task_2" Ordering="Default">
+<RuleTask ExecutionMode="Fastpath" ExitCriteria="None" Identifier="task_2" Ordering="Default">
   <RuleList><Package Name="enrichment"/></RuleList>
 </RuleTask>
-<RuleTask ExecutionMode="RetePlus" ExitCriteria="None" Identifier="task_3" Ordering="Default">
+<RuleTask ExecutionMode="Fastpath" ExitCriteria="None" Identifier="task_3" Ordering="Default">
   <RuleList><Package Name="scoring"/></RuleList>
 </RuleTask>
 ```
@@ -387,13 +389,9 @@ The ruleflow is XML that wraps an inner `<Ruleflow>` document. Each `RuleTask` r
 Tasks are chained by `<Transition Source="node_1" Target="node_2"/>` between `StartTask` and `StopTask`.
 `<Properties><imports><![CDATA[use com.loan.compliance;]]></imports></Properties>` imports the BOM package.
 
-**RuleTask execution modes — three choices:**
+**RuleTask execution mode — always `Fastpath`.**
 
-| Mode | Engine behaviour | When to use |
-|------|-----------------|-------------|
-| `Fastpath` | All rules in the task are evaluated **once** at task entry; those whose conditions are true are then executed. No re-evaluation after each firing. | Rules within the task are **independent** of each other — no rule writes data that another rule in the same task reads. The most common and performant mode. |
-| `Sequential` | Rules are evaluated and fired **one by one in order** (top to bottom). No re-evaluation after each firing. | Rule order matters within the task but no rule needs to react to another rule's output in the same pass. |
-| `RetePlus` | Full Rete pattern-matching engine. Rules are **re-evaluated after every firing**, so a rule can react to changes made by a previously fired rule in the same task. | Rules within the task have **dependencies on each other's output** (rule B's condition checks a value written by rule A). More powerful but also more expensive. Every rule in a RetePlus task that sets a shared decision field **must** guard on the initial value of that field (e.g., `fraudDecision is "PENDING"`) to prevent two rules from both firing. |
+`Fastpath` evaluates every rule of the task **once** at task entry, then executes those whose conditions are true. It does not re-evaluate a rule after another rule of the same task changes its data. Never use `RetePlus` or `Sequential` (a `RuleTask` without `ExecutionMode` is RetePlus in ODM, so always set it): `odm init` and `odm ruleflow` refuse them, `odm check` warns, and `odm export` refuses the project. When a rule reads a field that another rule writes, put the two rules in **different packages** and order the tasks so the writer runs first (`odm deps` finds these chains; see `skills/odm-builder/references/ruleflow-design.md`). `odm fix --fastpath` switches an existing ruleflow, but only after `odm deps` shows no rules chaining inside a task.
 
 **Conditional transitions** — use to skip packages when a hard block is already set:
 
@@ -411,15 +409,15 @@ Tasks are chained by `<Transition Source="node_1" Target="node_2"/>` between `St
 `.dop`:
 
 ```xml
-<com.ibm.rules.studio.model.decisionservice:Operation ... rulesetName="Loan_Compliance_Service_Ruleset" usingRuleflow="true" ruleflowName="loan-compliance-ruleflow" targetRuleProjectName="Loan Compliance Service">
+<com.ibm.rules.studio.model.decisionservice:Operation ... rulesetName="Loan_Compliance_Service_Ruleset" usingRuleflow="true" ruleflowName="loan-compliance-ruleflow" targetRuleProjectName="LoanComplianceService">
   <name>LoanComplianceOperation</name>
-  <uuid>b8f3c2d1-9a7e-4f5b-8c6d-1e2f3a4b5c6d</uuid>
+  <uuid>09cb0c32-d4ab-4065-a37d-88ae6f2e8538</uuid>
   <referencedVariables variableName="request" variableSetName="LoanComplianceParameters" direction="IN_OUT">
-    <variableSet href="../rules/LoanComplianceParameters.var#f1a2b3c4-d5e6-7f8a-9b0c-1d2e3f4a5b6c"/>
+    <variableSet href="../rules/LoanComplianceParameters.var#74baf84c-d0ed-41b5-86e8-a6d487d1b28a"/>
   </referencedVariables>
-  <ruleflow href="../rules/loan-compliance-ruleflow.rfl#b9c0d1e2-f3a4-5b6c-7d8e-9f0a1b2c3d4e"/>
+  <ruleflow href="../rules/loan-compliance-ruleflow.rfl#ef956eec-d000-4de1-aec7-a5ed0293af2f"/>
   <extractor xsi:type="ilog.rules.studio.model.query.extractor:QueryExtractor" name="LoanComplianceOperation_extractor" validator="Default Validator"/>
-  <targetRuleProject href="../../Loan%20Compliance%20Service#a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d"/>
+  <targetRuleProject href="../../Loan%20Compliance%20Service#1d3614c4-c38d-4664-b99c-bc6b2d6563f6"/>
 </com.ibm.rules.studio.model.decisionservice:Operation>
 ```
 
@@ -572,13 +570,13 @@ Each project's `AI_Context.md` has a file-by-file tour. All projects are under `
 | Project dir | Domain / decision | Root object | Ruleflow tasks (mode) | Features shown |
 |---|---|---|---|---|
 | [Mineral_Classification](sample_projects/Mineral_Classification/AI_Context.md) | Classify a mineral specimen by chemistry, then silicate subtype | `MineralSpecimen` | 2 tasks (Fastpath) | One rule per class, two-stage classification, Jackson XOM |
-| [Cardiovascular_Risk_Assessment](sample_projects/Cardiovascular_Risk_Assessment/AI_Context.md) | Patient risk tier: high, medium, low | `Patient` | validation, high-risk (RetePlus), medium, low | Severity-tiered tasks, default rule last |
-| [Luggage_Compliance_Service](sample_projects/Luggage_Compliance_Service/AI_Context.md) | Airline baggage limits and fees | `LuggageRequest` | 5 tasks (Fastpath/RetePlus) | `definitions` iteration over collection, fee calculation |
-| [Aviation_Pollution_Compliance](sample_projects/Aviation_Pollution_Compliance/AI_Context.md) | Emissions limits, CORSIA offsets, penalties | `ComplianceRequest` | 7 tasks (Fastpath/RetePlus) | Arithmetic, null-safe navigation, computed boolean |
-| [AML_Detection_service](sample_projects/AML_Detection_service/AI_Context.md) | Anti-money-laundering alerts and escalation | `AMLRequest` | 5 tasks (RetePlus + Fastpath) | Alert creation methods, cumulative amounts |
-| [CrossBorder_Fraud_Detection](sample_projects/CrossBorder_Fraud_Detection/AI_Context.md) | Cross-border transaction fraud and compliance | `Transaction` | 4 tasks (Fastpath + RetePlus) | Compliance pre-screening, risk scoring, fraud decision, audit trail |
-| [Geolocation_Fraud_Detection](sample_projects/Geolocation_Fraud_Detection/AI_Context.md) | Geolocation and velocity-based fraud risk scoring | `Transaction` | 4 tasks (Fastpath + RetePlus) | Pre-screening anomaly detection, risk scoring, confidence levels |
-| [Loan_Compliance_Service](sample_projects/Loan_Compliance_Service/AI_Context.md) | Loan eligibility and interest pricing | `LoanRequest` | validation (Fastpath), pricing (RetePlus) | Decision table `.dta`; **does not build yet** |
+| [Cardiovascular_Risk_Assessment](sample_projects/Cardiovascular_Risk_Assessment/AI_Context.md) | Patient risk tier: high, medium, low | `Patient` | 4 tasks (Fastpath): validation, high-risk, medium, low | Severity-tiered tasks, default rule last |
+| [Luggage_Compliance_Service](sample_projects/Luggage_Compliance_Service/AI_Context.md) | Airline baggage limits and fees | `LuggageRequest` | 5 tasks (Fastpath) | `definitions` iteration over collection, fee calculation |
+| [Aviation_Pollution_Compliance](sample_projects/Aviation_Pollution_Compliance/AI_Context.md) | Emissions limits, CORSIA offsets, penalties | `ComplianceRequest` | 8 tasks (Fastpath) | Arithmetic, null-safe navigation, computed boolean |
+| [AML_Detection_service](sample_projects/AML_Detection_service/AI_Context.md) | Anti-money-laundering alerts and escalation | `AMLRequest` | 5 tasks (Fastpath) | Alert creation methods, cumulative amounts |
+| [CrossBorder_Fraud_Detection](sample_projects/CrossBorder_Fraud_Detection/AI_Context.md) | Cross-border transaction fraud and compliance | `Transaction` | 4 tasks (2 still RetePlus: legacy, `odm export` refuses it) | Compliance pre-screening, risk scoring, fraud decision, audit trail |
+| [Geolocation_Fraud_Detection](sample_projects/Geolocation_Fraud_Detection/AI_Context.md) | Geolocation and velocity-based fraud risk scoring | `Transaction` | 5 tasks (Fastpath) | Pre-screening anomaly detection, risk scoring, confidence levels |
+| [Loan_Compliance_Service](sample_projects/Loan_Compliance_Service/AI_Context.md) | Loan eligibility and interest pricing | `LoanRequest` | 4 tasks (Fastpath): initialization, validation, pricing, approval | Decision table `.dta` |
 
 ### CrossBorder_Fraud_Detection — artifact index
 
@@ -595,7 +593,7 @@ Each project's `AI_Context.md` has a file-by-file tour. All projects are under `
 | Deployment UUID (`.dep`) | `6a98fb71-3889-4453-aa58-51c8a4165246` |
 | RuleApp name | `CrossBorderFraudDetectionDeployment` |
 | `dep =` value | `CrossBorderFraudDetectionDeployment` |
-| Ruleflow | 4 tasks: data-enrichment (Fastpath) → compliance-prescreening (RetePlus) → risk-scoring (RetePlus) → fraud-decision (Fastpath) |
+| Ruleflow | 4 tasks: data-enrichment (Fastpath) → compliance-prescreening (RetePlus) → risk-scoring (RetePlus) → fraud-decision (Fastpath). Legacy: must move to Fastpath (`odm deps`, then split chained rules into packages) before `odm export` accepts it |
 | Project-level docs | `sample_projects/CrossBorder_Fraud_Detection/AI_Context.md` |
 
 ## 9. Recipe: building a new project
@@ -620,7 +618,7 @@ true, or competing rules overwrite each other's results without error.
 |----------|-------------|-------------|
 | **Data-flow** | RuleTask B reads data that RuleTask A writes | Ruleflow task order |
 | **State-guard** | Rule R checks a flag that a previous task must have set | Guard condition in BAL `if` clause |
-| **Mutual exclusion** | Two rules in the same RetePlus task must not both fire | Shared guard on a status field (e.g., `fraudDecision is "PENDING"`) |
+| **Mutual exclusion** | Two rules that set the same decision field must not both fire | Shared guard on a status field (e.g., `fraudDecision is "PENDING"`) |
 | **UUID cross-reference** | `.dop` → `.rfl` → `.var` → `.ruleproject` links via `href` | Consistent UUIDs across all files |
 
 ### Workflow
@@ -639,18 +637,15 @@ true, or competing rules overwrite each other's results without error.
 
 **Step 3 — Derive task execution order.** If task B reads a field written by task A → A must come before B in the ruleflow.
 
-**Step 4 — Identify mutual exclusion groups.** Rules in the same RetePlus task that must not both fire must all guard on the same initial-value check (e.g., `fraudDecision is "PENDING"`).
+**Step 4 — Identify mutual exclusion groups.** Rules that set the same decision field and must not both fire all guard on the same initial-value check (e.g., `fraudDecision is "PENDING"`). If one of them must win, put it in an earlier package: with Fastpath, a rule never sees what another rule of the same task wrote.
 
 **Step 5 — Ask the user to validate the ordering** before generating any project files.
 
 ### Ruleflow design rules
 
 1. Task order MUST reflect the dependency graph — never assign task numbers arbitrarily.
-2. Choose the execution mode for each **RuleTask** based on the dependencies *between rules within that task*:
-   - `Fastpath` — rules within the task are independent of each other (each reads only data set before the task started). The default and most common mode.
-   - `Sequential` — rules within the task must fire in a specific order, but no rule reacts to another rule's output in the same pass.
-   - `RetePlus` — rules within the task have dependencies on each other (rule B conditions check a field written by rule A in the same task). Required when intra-task re-evaluation is needed.
-3. Mutual exclusion within a RetePlus task requires a shared guard on the decision field.
+2. Every **RuleTask** uses `Fastpath`, always — never `RetePlus` or `Sequential`. Rules inside a task must not depend on each other: when rule B reads a field written by rule A, move B to a later package (`odm deps` reports these chains; `odm ruleflow` writes the task order).
+3. Rules that set the same decision field share a guard on it (mutual exclusion).
 4. Score aggregators must run after all contributor tasks.
 5. Exemption/override tasks must run before final disposition.
 6. Flag-setting tasks must have a lower sequence position than the tasks that read the flag.
@@ -659,9 +654,9 @@ true, or competing rules overwrite each other's results without error.
 
 Every project root MUST contain a `glossary.md` or `DEPENDENCIES.md` that records:
 - RuleTask execution order with rationale (derived from the Read/Write matrix)
-- Execution mode chosen for each RuleTask (Fastpath / Sequential / RetePlus) and why
+- How rules that chain were split into packages (every RuleTask is Fastpath)
 - Read/Write matrix
-- Mutual exclusion groups (RetePlus tasks only)
+- Mutual exclusion groups
 - Score accumulation chain
 - Guard conditions
 
@@ -671,8 +666,8 @@ Every project root MUST contain a `glossary.md` or `DEPENDENCIES.md` that record
 
 - [ ] Read/Write matrix complete for all planned rules
 - [ ] Task execution order derived from the dependency graph
-- [ ] Execution mode chosen for each RuleTask (Fastpath / Sequential / RetePlus) based on intra-task rule dependencies
-- [ ] Mutual exclusion groups identified (RetePlus tasks only)
+- [ ] Every RuleTask is Fastpath; no rule reads what another rule of the same package writes (`odm deps`)
+- [ ] Mutual exclusion groups identified
 - [ ] Score accumulation order confirmed — final disposition runs last
 - [ ] Exemption/override tasks run before final disposition
 - [ ] Hard-block tasks identified and position confirmed with user
