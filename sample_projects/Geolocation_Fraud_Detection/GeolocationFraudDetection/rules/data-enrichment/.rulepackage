@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+
+  <name>data-enrichment</name>
+
+  <uuid>34a1dd9a-4926-4a7d-a4c6-54edcd70cd38</uuid>
+
+  <documentation><![CDATA[Data enrichment rules that initialize and validate the risk score object,
+set default values, and prepare the transaction for geolocation analysis.
+Executed first in Fastpath mode to ensure all required fields are populated.]]></documentation>
+
+</ilog.rules.studio.model.base:RulePackage>

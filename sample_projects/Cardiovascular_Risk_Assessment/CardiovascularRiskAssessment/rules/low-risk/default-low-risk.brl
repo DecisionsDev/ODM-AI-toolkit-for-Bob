@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.brl:ActionRule xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.brl="http://ilog.rules.studio/model/brl.ecore">
+  <name>default-low-risk</name>
+  <uuid>aef8fdd4-aad5-40c8-9ef8-15316e1da3fa</uuid>
+  <locale>en_US</locale>
+  <definition><![CDATA[if
+    the risk level of 'the patient' is ""
+then
+    set the risk level of 'the patient' to "Low" ;
+    add "Low risk: No high or medium risk factors identified" to the messages of 'the patient' ;]]></definition>
+</ilog.rules.studio.model.brl:ActionRule>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<com.ibm.rules.studio.model.decisionservice:Operation xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore" xmlns:ilog.rules.studio.model.query.extractor="http://ilog.rules.studio/model/query/extractor.ecore" rulesetName="Cardiovascular_Risk_Assessment_Ruleset" usingRuleflow="true" ruleflowName="cardiovascular-risk-ruleflow" targetRuleProjectName="CardiovascularRiskAssessment">
+  <name>CardiovascularRiskAssessmentOperation</name>
+  <uuid>0bbe198e-b619-4d3e-bb69-73584f8673c3</uuid>
+  <referencedVariables variableName="patient" variableSetName="CardiovascularRiskAssessmentParameters" direction="IN_OUT">
+    <variableSet href="../rules/CardiovascularRiskAssessmentParameters.var#08157fa4-26db-4794-a24b-788df667d7a9"/>
+  </referencedVariables>
+  <ruleflow href="../rules/cardiovascular-risk-ruleflow.rfl#c42945bf-77ef-434f-9301-76bb97e6f94e"/>
+  <extractor xsi:type="ilog.rules.studio.model.query.extractor:QueryExtractor" name="CardiovascularRiskAssessmentOperation_extractor" validator="Default Validator"/>
+  <targetRuleProject href="../../CardiovascularRiskAssessment#6f840b90-8f20-4cc6-9dd5-3b53be8ff868"/>
+</com.ibm.rules.studio.model.decisionservice:Operation>

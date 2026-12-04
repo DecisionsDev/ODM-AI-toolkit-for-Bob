@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenarioSuiteFormat xmlns="http://schemas.ibm.com/rules/cdi/format" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="Cardiovascular Risk Suite" displayName="Cardiovascular Risk Suite" locale="en-US">
+  <properties>
+    <property xsi:type="stringProperty" name="testCases" displayName="Test cases (JSON)">
+      <value>{"variables":{"patient":"com.healthcare.cvd.Patient"},"tests":{"patient.riskLevel Equals":"patient.riskLevel"},"scenarios":[
+{"name":"High risk - age 60+ with systolic BP &gt;= 140","inputs":{"patient":{"age":65,"sex":"M","systolicBP":150,"diastolicBP":90,"ldlCholesterol":100,"hdlCholesterol":55,"triglycerides":120,"smokingHistory":"never"}},"expected":{"patient.riskLevel Equals":"High"}},
+{"name":"High risk - current smoker","inputs":{"patient":{"age":35,"sex":"F","systolicBP":115,"diastolicBP":75,"ldlCholesterol":100,"hdlCholesterol":60,"triglycerides":100,"smokingHistory":"current"}},"expected":{"patient.riskLevel Equals":"High"}},
+{"name":"High risk - confirmed diabetes","inputs":{"patient":{"age":40,"sex":"F","systolicBP":118,"diastolicBP":78,"ldlCholesterol":110,"hdlCholesterol":58,"triglycerides":110,"smokingHistory":"never","hasDiabetes":true}},"expected":{"patient.riskLevel Equals":"High"}},
+{"name":"Medium risk - age between 45 and 59 without other factors","inputs":{"patient":{"age":50,"sex":"M","systolicBP":120,"diastolicBP":80,"ldlCholesterol":100,"hdlCholesterol":55,"triglycerides":120,"smokingHistory":"never"}},"expected":{"patient.riskLevel Equals":"Medium"}},
+{"name":"Low risk - young patient with healthy values","inputs":{"patient":{"age":30,"sex":"F","systolicBP":115,"diastolicBP":72,"ldlCholesterol":95,"hdlCholesterol":65,"triglycerides":90,"smokingHistory":"never"}},"expected":{"patient.riskLevel Equals":"Low"}}
+]}</value>
+    </property>
+  </properties>
+  <jobDescriptor>
+    <jsl:job id="simulation1" version="1.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+      <jsl:properties>
+        <jsl:property name="execution.ruleset.path" value="#{jobParameters['execution.ruleset.path']}"/>
+        <jsl:property name="execution.ruleapp.undeploy" value="#{jobParameters['execution.ruleapp.undeploy']}"/>
+        <jsl:property name="execution.flow.task" value="#{jobParameters['execution.flow.task']}"/>
+        <jsl:property name="execution.user.data" value="#{jobParameters['execution.user.data']}"/>
+        <jsl:property name="execution.estimated.scenario.count" value="5"/>
+        <jsl:property name="execution.scenario.persistence.policy" value="All"/>
+      </jsl:properties>
+      <jsl:listeners>
+        <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.JobListener"/>
+      </jsl:listeners>
+      <jsl:step id="execution1">
+        <jsl:listeners>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener"/>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener"/>
+        </jsl:listeners>
+        <jsl:chunk item-count="100">
+          <jsl:reader ref="odm.toolkit.testing.JsonScenarioReader">
+            <jsl:properties>
+              <jsl:property name="testCases" value="#{jobParameters['testCases']}"/>
+            </jsl:properties>
+          </jsl:reader>
+          <jsl:processor ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor"/>
+          <jsl:writer ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter"/>
+        </jsl:chunk>
+      </jsl:step>
+    </jsl:job>
+  </jobDescriptor>
+  <predicates>
+    <predicate id="patient.riskLevel Equals" name="patient.riskLevel Equals" operand="patient.riskLevel" operator="Equals"/>
+  </predicates>
+</scenarioSuiteFormat>

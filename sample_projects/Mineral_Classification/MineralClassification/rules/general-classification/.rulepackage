@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>general-classification</name>
+  <uuid>4061ad52-314a-4c8f-a52b-6f5e88ccffee</uuid>
+  <documentation><![CDATA[Rules for general mineral classification (Section 1 of policy)]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

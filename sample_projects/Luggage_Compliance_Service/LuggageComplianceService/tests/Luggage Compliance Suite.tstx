@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenarioSuiteFormat xmlns="http://schemas.ibm.com/rules/cdi/format" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="Luggage Compliance Suite" displayName="Luggage Compliance Suite" locale="en-US">
+  <properties>
+    <property xsi:type="stringProperty" name="testCases" displayName="Test cases (JSON)">
+      <value>{"variables":{"request":"com.skywings.luggage.LuggageRequest"},"tests":{"request.status Equals":"request.status","request.totalFees Equals":"request.totalFees"},"scenarios":[
+{"name":"Economy - compliant luggage is approved without fees","inputs":{"request":{"requestId":"REQ-001","domesticFlight":true,"passenger":{"passengerId":"P1","name":"Alice","travelClass":"ECONOMY","ageCategory":"ADULT"},"baggageItems":[{"itemId":"B1","baggageType":"CARRY_ON","weightKg":6.0,"lengthCm":50,"widthCm":30,"heightCm":20},{"itemId":"B2","baggageType":"CHECKED","weightKg":20.0,"lengthCm":70,"widthCm":45,"heightCm":30}]}},"expected":{"request.status Equals":"APPROVED","request.totalFees Equals":0.0}},
+{"name":"Economy - two carry-on bags are rejected","inputs":{"request":{"requestId":"REQ-002","domesticFlight":true,"passenger":{"passengerId":"P2","name":"Bob","travelClass":"ECONOMY","ageCategory":"ADULT"},"baggageItems":[{"itemId":"B1","baggageType":"CARRY_ON","weightKg":3.0,"lengthCm":50,"widthCm":30,"heightCm":20},{"itemId":"B2","baggageType":"CARRY_ON","weightKg":3.0,"lengthCm":50,"widthCm":30,"heightCm":20}]}},"expected":{"request.status Equals":"REJECTED"}},
+{"name":"Economy - overweight checked bag (28 kg) costs 75","inputs":{"request":{"requestId":"REQ-003","domesticFlight":false,"passenger":{"passengerId":"P3","name":"Carol","travelClass":"ECONOMY","ageCategory":"ADULT"},"baggageItems":[{"itemId":"B1","baggageType":"CHECKED","weightKg":28.0,"lengthCm":70,"widthCm":45,"heightCm":30}]}},"expected":{"request.status Equals":"APPROVED","request.totalFees Equals":75.0}},
+{"name":"Oversized checked bag (170 cm total) costs 100","inputs":{"request":{"requestId":"REQ-004","domesticFlight":false,"passenger":{"passengerId":"P4","name":"Dave","travelClass":"ECONOMY","ageCategory":"ADULT"},"baggageItems":[{"itemId":"B1","baggageType":"CHECKED","weightKg":20.0,"lengthCm":70,"widthCm":50,"heightCm":50}]}},"expected":{"request.status Equals":"APPROVED","request.totalFees Equals":100.0}},
+{"name":"Business - three checked bags are rejected","inputs":{"request":{"requestId":"REQ-005","domesticFlight":false,"passenger":{"passengerId":"P5","name":"Eve","travelClass":"BUSINESS","ageCategory":"ADULT"},"baggageItems":[{"itemId":"B1","baggageType":"CHECKED","weightKg":20.0,"lengthCm":70,"widthCm":45,"heightCm":30},{"itemId":"B2","baggageType":"CHECKED","weightKg":20.0,"lengthCm":70,"widthCm":45,"heightCm":30},{"itemId":"B3","baggageType":"CHECKED","weightKg":20.0,"lengthCm":70,"widthCm":45,"heightCm":30}]}},"expected":{"request.status Equals":"REJECTED"}}
+]}</value>
+    </property>
+  </properties>
+  <jobDescriptor>
+    <jsl:job id="simulation1" version="1.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+      <jsl:properties>
+        <jsl:property name="execution.ruleset.path" value="#{jobParameters['execution.ruleset.path']}"/>
+        <jsl:property name="execution.ruleapp.undeploy" value="#{jobParameters['execution.ruleapp.undeploy']}"/>
+        <jsl:property name="execution.flow.task" value="#{jobParameters['execution.flow.task']}"/>
+        <jsl:property name="execution.user.data" value="#{jobParameters['execution.user.data']}"/>
+        <jsl:property name="execution.estimated.scenario.count" value="5"/>
+        <jsl:property name="execution.scenario.persistence.policy" value="All"/>
+      </jsl:properties>
+      <jsl:listeners>
+        <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.JobListener"/>
+      </jsl:listeners>
+      <jsl:step id="execution1">
+        <jsl:listeners>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener"/>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener"/>
+        </jsl:listeners>
+        <jsl:chunk item-count="100">
+          <jsl:reader ref="odm.toolkit.testing.JsonScenarioReader">
+            <jsl:properties>
+              <jsl:property name="testCases" value="#{jobParameters['testCases']}"/>
+            </jsl:properties>
+          </jsl:reader>
+          <jsl:processor ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor"/>
+          <jsl:writer ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter"/>
+        </jsl:chunk>
+      </jsl:step>
+    </jsl:job>
+  </jobDescriptor>
+  <predicates>
+    <predicate id="request.status Equals" name="request.status Equals" operand="request.status" operator="Equals"/>
+    <predicate id="request.totalFees Equals" name="request.totalFees Equals" operand="request.totalFees" operator="Equals"/>
+  </predicates>
+</scenarioSuiteFormat>

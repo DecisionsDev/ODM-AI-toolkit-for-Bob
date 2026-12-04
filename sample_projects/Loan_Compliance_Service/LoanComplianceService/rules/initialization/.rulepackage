@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>initialization</name>
+  <uuid>42b0527a-24e9-43ed-a0ff-b65de211f8f8</uuid>
+  <documentation><![CDATA[Marks an application with an applicant as eligible, before the validation checks run]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

@@ -4,7 +4,7 @@ Part of the ODM examples in this repository. For format-level explanations (what
 
 ## Purpose
 
-- Rule project folder: `AML Detection Service/` (name `AML Detection Service`); XOM Java project: `aml-detection-xom/`.
+- Rule project folder: `AMLDetection/` (name `AMLDetection`); XOM Java project: `aml-detection-xom/`.
 - Source policy used to generate it: <https://raw.githubusercontent.com/DecisionsDev/policy-corpus/refs/heads/main/banking/aml/anti_money_laundering_simple_detection.txt>
 
 ## Build status
@@ -33,25 +33,15 @@ XOM sources: `src/com/banking/aml/AMLRequest.java`, `src/com/banking/aml/Account
 
 | # | Rule package | Mode |
 |---|---|---|
-| 1 | high-value-transactions | RetePlus |
-| 2 | jurisdiction-monitoring | RetePlus |
-| 3 | customer-risk-scoring | RetePlus |
-| 4 | account-monitoring | RetePlus |
+| 1 | high-value-transactions | Fastpath |
+| 2 | jurisdiction-monitoring | Fastpath |
+| 3 | customer-risk-scoring | Fastpath |
+| 4 | account-monitoring | Fastpath |
 | 5 | escalation | Fastpath |
 
-Fastpath = sequential execution, no inference. RetePlus = pattern-matching inference where one rule's effect may trigger others.
+Every task is Fastpath: each rule of a task is evaluated once at task entry, and rules that depend on each other sit in separate packages, in order.
 
 ## Rules by package
-
-### `rules/account-monitoring/` — Rules for dormant account reactivation and rapid fund movement
-- `flag-dormant-account-large-deposit.brl` (rule): flag-dormant-account-large-deposit
-
-### `rules/customer-risk-scoring/` — Rules for customer risk scoring and assessment
-- `flag-high-risk-customer-transaction.brl` (rule): flag-high-risk-customer-transaction
-- `require-manual-review-medium-risk.brl` (rule): require-manual-review-medium-risk
-
-### `rules/escalation/` — Rules for alert escalation and compliance reporting
-- `escalate-multiple-rules-triggered.brl` (rule): escalate-multiple-rules-triggered
 
 ### `rules/high-value-transactions/` — Rules for detecting high-value transactions
 - `flag-cumulative-24h-transactions.brl` (rule): flag-cumulative-24h-transactions
@@ -60,6 +50,16 @@ Fastpath = sequential execution, no inference. RetePlus = pattern-matching infer
 ### `rules/jurisdiction-monitoring/` — Rules for monitoring high-risk jurisdictions
 - `flag-first-cross-border-transaction.brl` (rule): flag-first-cross-border-transaction
 - `flag-high-risk-jurisdiction.brl` (rule): flag-high-risk-jurisdiction
+
+### `rules/customer-risk-scoring/` — Rules for customer risk scoring and assessment
+- `flag-high-risk-customer-transaction.brl` (rule): flag-high-risk-customer-transaction
+- `require-manual-review-medium-risk.brl` (rule): require-manual-review-medium-risk
+
+### `rules/account-monitoring/` — Rules for dormant account reactivation and rapid fund movement
+- `flag-dormant-account-large-deposit.brl` (rule): flag-dormant-account-large-deposit
+
+### `rules/escalation/` — Rules for alert escalation and compliance reporting
+- `escalate-multiple-rules-triggered.brl` (rule): escalate-multiple-rules-triggered
 
 ## Representative rule
 
@@ -82,31 +82,33 @@ then
 
 - Root object `AMLRequest` bundles a `Transaction`, `Customer`, `Account` and a list of `Alert`s.
 - Rules create alerts through a custom action: `create alert on 'the request' with rule "…" severity "HIGH" and description "…" ;`, and bump a counter with `increment rule count of 'the request' ;`.
-- `escalation` (Fastpath) runs last: `'the request' has multiple rules triggered` (three or more, per the rule's alert text) sets the overall risk level to `"CRITICAL"` and creates an alert. The four detection packages before it run in RetePlus.
+- `escalation` (Fastpath) runs last: `'the request' has multiple rules triggered` (three or more, per the rule's alert text) sets the overall risk level to `"CRITICAL"` and creates an alert. The four detection packages run before it, each as its own Fastpath task.
 - A XOM jar and compiled `bin/` folder are committed next to `src/`.
 
 ## File inventory
 
 ```
-AML Detection Service/.ruleproject
-AML Detection Service/bom/aml-detection.b2xa
-AML Detection Service/bom/aml-detection.bom
-AML Detection Service/bom/aml-detection_en_US.voc
-AML Detection Service/deployment/AMLDetection.dep
-AML Detection Service/deployment/AMLDetectionOperation.dop
-AML Detection Service/rules/AMLDetectionParameters.var
-AML Detection Service/rules/aml-detection-ruleflow.rfl
-AML Detection Service/rules/account-monitoring/.rulepackage
-AML Detection Service/rules/account-monitoring/flag-dormant-account-large-deposit.brl
-AML Detection Service/rules/customer-risk-scoring/.rulepackage
-AML Detection Service/rules/customer-risk-scoring/flag-high-risk-customer-transaction.brl
-AML Detection Service/rules/customer-risk-scoring/require-manual-review-medium-risk.brl
-AML Detection Service/rules/escalation/.rulepackage
-AML Detection Service/rules/escalation/escalate-multiple-rules-triggered.brl
-AML Detection Service/rules/high-value-transactions/.rulepackage
-AML Detection Service/rules/high-value-transactions/flag-cumulative-24h-transactions.brl
-AML Detection Service/rules/high-value-transactions/flag-single-high-value-transaction.brl
-AML Detection Service/rules/jurisdiction-monitoring/.rulepackage
-AML Detection Service/rules/jurisdiction-monitoring/flag-first-cross-border-transaction.brl
-AML Detection Service/rules/jurisdiction-monitoring/flag-high-risk-jurisdiction.brl
+AMLDetection/.gitignore
+AMLDetection/.ruleproject
+AMLDetection/bom/aml-detection.b2xa
+AMLDetection/bom/aml-detection.bom
+AMLDetection/bom/aml-detection_en_US.voc
+AMLDetection/deployment/AMLDetection.dep
+AMLDetection/deployment/AMLDetectionOperation.dop
+AMLDetection/rules/AMLDetectionParameters.var
+AMLDetection/rules/aml-detection-ruleflow.rfl
+AMLDetection/rules/account-monitoring/.rulepackage
+AMLDetection/rules/account-monitoring/flag-dormant-account-large-deposit.brl
+AMLDetection/rules/customer-risk-scoring/.rulepackage
+AMLDetection/rules/customer-risk-scoring/flag-high-risk-customer-transaction.brl
+AMLDetection/rules/customer-risk-scoring/require-manual-review-medium-risk.brl
+AMLDetection/rules/escalation/.rulepackage
+AMLDetection/rules/escalation/escalate-multiple-rules-triggered.brl
+AMLDetection/rules/high-value-transactions/.rulepackage
+AMLDetection/rules/high-value-transactions/flag-cumulative-24h-transactions.brl
+AMLDetection/rules/high-value-transactions/flag-single-high-value-transaction.brl
+AMLDetection/rules/jurisdiction-monitoring/.rulepackage
+AMLDetection/rules/jurisdiction-monitoring/flag-first-cross-border-transaction.brl
+AMLDetection/rules/jurisdiction-monitoring/flag-high-risk-jurisdiction.brl
+AMLDetection/tests/AML Detection Suite.tstx
 ```

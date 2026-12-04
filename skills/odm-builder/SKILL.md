@@ -1,14 +1,15 @@
 ---
-name: odm-rule-designer
+name: odm-builder
 description: >
   Build and fix IBM ODM (Operational Decision Manager) Decision Services — XOM, BOM, vocabulary,
-  BAL rules, decision tables, ruleflows, deployment — and compile them locally; export a rule
-  project and deploy it to Decision Center; build a RuleApp archive and deploy it to the Rule
-  Execution Server (RES console); analyse dependencies between rules and design the ruleflow from
-  them; review a rule project against ODM design best practices. Use for anything about IBM ODM,
-  business rules, BOM/XOM/BAL, .ruleproject, rules-compiler, ruleset build errors, Decision Center
-  import/deploy, RuleApp deployment to RES, rule order or a rule that never fires, or turning
-  business requirements into executable rules — in any language (e.g. French "règles métier",
+  BAL rules, decision tables, ruleflows, deployment — and compile them locally; generate TSTX test
+  suites for Decision Center; export a rule project and deploy it to Decision Center; build a
+  RuleApp archive and deploy it to the Rule Execution Server (RES console); analyse dependencies
+  between rules and design the ruleflow from them; review a rule project against ODM design best
+  practices. Use for anything about IBM ODM, business rules, BOM/XOM/BAL, .ruleproject,
+  rules-compiler, ruleset build errors, TSTX test suites, Decision Center import/deploy, RuleApp
+  deployment to RES, rule order or a rule that never fires, or turning business requirements into
+  executable rules — in any language (e.g. French "règles métier", "tests unitaires ODM",
   "dépendances entre les règles", "ruleflow", "ordre d'exécution des règles").
 license: Apache-2.0
 allowed-tools: Bash(java -jar ${CLAUDE_SKILL_DIR}/scripts/odm.jar *) Bash(java ${CLAUDE_SKILL_DIR}/scripts/Odm.java *)
@@ -20,11 +21,13 @@ metadata:
     Create an ODM decision service for loan approval from scratch |
     Add a new BAL rule to check if the transaction country is sanctioned |
     Analyse rule dependencies and generate the ruleflow |
+    Generate TSTX test suites for my Decision Center project |
     Deploy my rule project to Decision Center |
     Build a RuleApp and deploy it to the Rule Execution Server |
     My rule never fires — help me debug it |
     Review my ODM project against design best practices |
-    Génère un service de décision ODM pour valider une demande de crédit
+    Génère un service de décision ODM pour valider une demande de crédit |
+    Génère des cas de tests TSTX pour Decision Center
 ---
 
 # IBM ODM Rule Designer
@@ -87,8 +90,17 @@ The rules compiler must run on the exact JDK of its ODM release (read from the `
    java -jar <skill>/scripts/odm.jar build <parent>/<Name>.properties
    ```
    `check` validates UUIDs, links and file names, checks every BOM attribute against the XOM getters and every OUT variable's initial value, lints BAL, and reports design issues as `WARN … best practice:`. On a new project, fix the warnings too. `build` prints only error and result lines (`--full` for the whole log), always embeds the XOM in the RuleApp, refuses a XOM jar older than its sources, and on success prints the RuleApp path and its ruleset paths. If the compiler is missing but a `build_ruleset` MCP tool is connected, use that tool. If neither is available, say so and don't claim the rules are validated.
-7. **Deploy to Decision Center** — only when the user asks, after `BUILD SUCCESS`. Follow `references/decision-center-deployment.md` (`odm export`, then the ODM Management MCP Server).
-8. **Deploy a RuleApp to the RES console** — only when the user asks, after `BUILD SUCCESS`. Follow `references/decision-server-console-deployment.md` (the `ruleapp:` path printed by `build`, then the ODM Management MCP Server).
+7. **Generate TSTX test suites** — only when the user asks, after `BUILD SUCCESS`. Read `references/testing.md`, write a JSON file describing the test cases, then:
+   ```
+   java -jar <skill>/scripts/odm.jar test <RuleProjectDir> <SuiteName> --cases my-cases.json
+   ```
+   This bundles the suite in the rule project as `.validation/<SuiteName>.tst` (plus a plain copy, `tests/<SuiteName>.tstx`). The test cases travel as JSON inside the `.tstx`, read by the skill's `JsonScenarioReader`. Then run `odm export`: the ZIP carries the suite, and the reader is added to the XOM library, so after import the suite is in the decision service's Tests tab with no extra setup. Never hand-write `<scenarios>` or `<predicateValues>` in a `.tstx`: the format has no such elements.
+   Run the suites locally, without Decision Center, on the ruleset of the last `odm build` (exit code 1 if a check fails; HTML report in `<output>/test-report.html`, give its path to the user):
+   ```
+   java -jar <skill>/scripts/odm.jar run-tests <parent>/<Name>.properties
+   ```
+8. **Deploy to Decision Center** — only when the user asks, after `BUILD SUCCESS`. Follow `references/decision-center-deployment.md` (`odm export`, then the ODM Management MCP Server). `odm export` refuses a project Decision Center would reject (missing `.project`/`.classpath`, spaces in the name, `<targets>` in the `.dep`, a non-Fastpath task). For a project that did not come from `odm init`, run `odm fix <RuleProjectDir>` first (add `--rename <Name>` for a name with spaces, `--fastpath` for the ruleflow).
+9. **Deploy a RuleApp to the RES console** — only when the user asks, after `BUILD SUCCESS`. Follow `references/decision-server-console-deployment.md` (the `ruleapp:` path printed by `build`, then the ODM Management MCP Server).
 
 For both deployments: confirm with the user before changing a shared server. If the MCP server or its tools aren't available, give the archive path and the manual steps, and don't claim anything was deployed.
 
@@ -134,7 +146,7 @@ Read `references/best-practices.md` before you design or restructure a project. 
 | Compiler message | Fix |
 |---|---|
 | `While applying business to execution (B2X) model mapping` / `GBREX0021E: Cannot find attribute 'x'` | A BOM attribute has no XOM getter. `odm check` names it: rename `isX` → `x` in the BOM and `.voc`, or `hasX()` → `isHasX()` in the XOM |
-| `GBRED0040E: The ruleset variable 'X' is read but never written` | OUT variable with an empty `initialValue`: set `new <pkg>.<Type>()` in the `.var` |
+| `GBRED0040E: The ruleset variable 'X' is read but never written` | Either an OUT variable with an empty `initialValue` (set `new <pkg>.<Type>()` in the `.var`), or the `.dop` has no `<referencedVariables>` entry for `X` (add it with `direction="IN_OUT"`; `odm check` reports both). The second case only shows up when Decision Center runs a test suite |
 | `The word 'length' is expected in place of 'x'` | `x` not declared in the BOM, or a numeric computed property verbalized `{x} of {this}` (use a method phrase) |
 | `The word 'January' is expected in place of 'equal'` | replace `is equal to` with `is` |
 | `The word 'X' is expected / missing / not required` | the rule text doesn't match the `.voc` phrase exactly, or a reserved token is used in a phrase |
@@ -143,6 +155,7 @@ Read `references/best-practices.md` before you design or restructure a project. 
 | `Value 'X' is invalid` (decision table) | quote string params: `<![CDATA["X"]]>` |
 | `bad major version` | recompile with `odm xom` |
 | `A RuleApp name cannot be empty` / `Cannot load operation` | run `odm check`; it pinpoints the broken `.dep`/`.dop` link |
+| Decision Center rejects the imported archive / `odm check` says `.project missing` | run `odm fix <RuleProjectDir>` (writes the Eclipse `.project`/`.classpath`, drops `<targets>`), then `odm xom`, `odm build`, `odm export` |
 
 ## References (read only what the current step needs)
 
@@ -153,6 +166,7 @@ Read `references/best-practices.md` before you design or restructure a project. 
 - `references/vocabulary-and-bal.md`: `.voc` syntax, the full BAL constraint list, patterns from past builds
 - `references/decision-tables.md` + `assets/templates/decision-table.dta` (ranges) + `assets/templates/lookup-decision-table.dta` (exact values)
 - `references/ruleflow-design.md`: reading `odm deps`, choosing the task order, applying it with `odm ruleflow`
+- `references/testing.md`: TSTX format (`schemas/scenarioSuiteFormat_1_0.xsd`), `odm test` JSON cases, check paths and operators, the bundled JSON reader, running suites locally with `odm run-tests`, Decision Center
 - `references/decision-center-deployment.md`: `odm export`, importing and deploying with the ODM Management MCP Server, fallbacks
 - `references/decision-server-console-deployment.md`: the RuleApp from `odm build`, deploying it to the RES console, fallbacks
 - `schemas/*.ecore`, `schemas/b2x.xsd`: exact ODM metamodels, only for a generated file rejected for an unclear reason. Search them for the class or attribute you need; don't read them whole (`model.ecore` is 67 KB).

@@ -27,16 +27,16 @@ Testing: Provide a complete set of test scenarios and test suites within the ODM
 
 # ODM Rule Project Documentation
 
-**Project:** Geolocation Fraud Detection
+**Project:** GeolocationFraudDetection
 
-**Generated:** 2026-03-06 09:54:14
+**Generated:** 2026-12-04 16:34:36
 
 ---
 
 ## 1. Project Overview
 
-- **Project Name:** Geolocation Fraud Detection
-- **Project UUID:** a3f1e2d4-7b8c-4a9e-b012-3c4d5e6f7a8b
+- **Project Name:** GeolocationFraudDetection
+- **Project UUID:** d37d9e57-606b-4ca4-843c-86b831dfc487
 - **Project Type:** Decision Service
 
 
@@ -46,7 +46,7 @@ Testing: Provide a complete set of test scenarios and test suites within the ODM
 
 - **Rule Documentation:** 100.0% (22/22) - Score: 20.0/20
 - **Rule Complexity:** 31.8% simple rules (7/22) - Score: 6.4/20
-- **Project Organization:** 4 packages - Score: 20/20
+- **Project Organization:** 5 packages - Score: 20/20
 - **BOM Coverage:** 5 classes defined - Score: 20/20
 - **Vocabulary Coverage:** Score: 0/20
 
@@ -90,7 +90,7 @@ Testing: Provide a complete set of test scenarios and test suites within the ODM
 
 ## 3. Deployment Configuration
 
-### Operation: `Geolocation Fraud DetectionOperation`
+### Operation: `GeolocationFraudDetectionOperation`
 
 - **Ruleset Name:** `Geolocation_Fraud_Detection_Ruleset`
 - **Using Ruleflow:** true
@@ -100,7 +100,7 @@ Testing: Provide a complete set of test scenarios and test suites within the ODM
 
 | Variable | Type | Direction |
 |----------|------|-----------|
-| `transaction` | `Geolocation Fraud DetectionParameters` | IN_OUT |
+| `transaction` | `GeolocationFraudDetectionParameters` | IN_OUT |
 
 
 ## 4. Ruleflow
@@ -111,10 +111,11 @@ Testing: Provide a complete set of test scenarios and test suites within the ODM
 
 | Step | Task | Execution Mode | Rule Package |
 |------|------|----------------|--------------|
-| 1 | Data Enrichment | `Fastpath` | `data-enrichment` |
-| 2 | Geolocation Pre-Screening | `RetePlus` | `geolocation-prescreening` |
-| 3 | Risk Scoring | `RetePlus` | `risk-scoring` |
-| 4 | Fraud Decision | `Fastpath` | `fraud-decision` |
+| 1 | data-enrichment | `Fastpath` | `data-enrichment` |
+| 2 | geolocation-prescreening | `Fastpath` | `geolocation-prescreening` |
+| 3 | risk-scoring | `Fastpath` | `risk-scoring` |
+| 4 | confidence-level | `Fastpath` | `confidence-level` |
+| 5 | fraud-decision | `Fastpath` | `fraud-decision` |
 
 **Execution Modes:**
 
@@ -123,6 +124,30 @@ Testing: Provide a complete set of test scenarios and test suites within the ODM
 
 
 ## 5. Business Rules
+
+### Package: `confidence-level`
+
+#### Rule: `set-confidence-level`
+
+```
+if
+    the total score of the risk score of 'the transaction' is at least 60
+
+  then
+    set the confidence level of the risk score of 'the transaction' to "HIGH" ;
+    add audit message "Confidence level set to HIGH - total risk score >= 60" to 'the transaction' ;
+```
+
+**Conditions:**
+
+- the total score of the risk score of 'the transaction' is at least 60
+
+**Actions:**
+
+- set the confidence level of the risk score of 'the transaction' to "HIGH"
+- add audit message "Confidence level set to HIGH - total risk score >= 60" to 'the transaction'
+
+---
 
 ### Package: `data-enrichment`
 
@@ -690,28 +715,6 @@ if
 
 ---
 
-#### Rule: `set-confidence-level`
-
-```
-if
-    the total score of the risk score of 'the transaction' is at least 60
-
-  then
-    set the confidence level of the risk score of 'the transaction' to "HIGH" ;
-    add audit message "Confidence level set to HIGH - total risk score >= 60" to 'the transaction' ;
-```
-
-**Conditions:**
-
-- the total score of the risk score of 'the transaction' is at least 60
-
-**Actions:**
-
-- set the confidence level of the risk score of 'the transaction' to "HIGH"
-- add audit message "Confidence level set to HIGH - total risk score >= 60" to 'the transaction'
-
----
-
 
 ## 6. Decision Tables
 
@@ -720,7 +723,7 @@ if
 
 ## 7. Rule Variables
 
-### Geolocation Fraud DetectionParameters
+### GeolocationFraudDetectionParameters
 
 | Variable Name | Type | Verbalization |
 |---------------|------|---------------|

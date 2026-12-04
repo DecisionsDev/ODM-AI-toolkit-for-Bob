@@ -1,0 +1,134 @@
+[
+  {
+    "name": "Eligible adult with excellent credit gets the lowest rate",
+    "input": {
+      "request": {
+        "loanAmount": 20000.0,
+        "applicant": {
+          "birthDate": "1985-03-15",
+          "creditScore": 820,
+          "annualIncome": 80000.0,
+          "monthlyDebtAmount": 500.0,
+          "monthlyGrossIncome": 6000.0,
+          "address": {
+            "country": "FR"
+          }
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.eligible",
+        "value": true
+      },
+      {
+        "expression": "request.interestRate",
+        "value": 10.5
+      }
+    ]
+  },
+  {
+    "name": "Eligible applicant with fair credit gets a higher rate",
+    "input": {
+      "request": {
+        "loanAmount": 15000.0,
+        "applicant": {
+          "birthDate": "1990-07-01",
+          "creditScore": 620,
+          "annualIncome": 50000.0,
+          "monthlyDebtAmount": 800.0,
+          "monthlyGrossIncome": 4000.0,
+          "address": {
+            "country": "FR"
+          }
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.eligible",
+        "value": true
+      },
+      {
+        "expression": "request.interestRate",
+        "value": 14.5
+      }
+    ]
+  },
+  {
+    "name": "Applicant under 18 is rejected",
+    "input": {
+      "request": {
+        "loanAmount": 5000.0,
+        "applicant": {
+          "birthDate": "2015-01-01",
+          "creditScore": 700,
+          "annualIncome": 20000.0,
+          "monthlyDebtAmount": 100.0,
+          "monthlyGrossIncome": 2000.0,
+          "address": {
+            "country": "FR"
+          }
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.reason",
+        "value": "Applicant must be at least 18 years old"
+      }
+    ]
+  },
+  {
+    "name": "Debt-to-income ratio above 40% is rejected",
+    "input": {
+      "request": {
+        "loanAmount": 10000.0,
+        "applicant": {
+          "birthDate": "1980-05-20",
+          "creditScore": 720,
+          "annualIncome": 40000.0,
+          "monthlyDebtAmount": 2000.0,
+          "monthlyGrossIncome": 4000.0,
+          "address": {
+            "country": "FR"
+          }
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.reason",
+        "value": "Applicant's debt-to-income ratio must not exceed 40%"
+      }
+    ]
+  },
+  {
+    "name": "Poor credit score gets the highest rate",
+    "input": {
+      "request": {
+        "loanAmount": 8000.0,
+        "applicant": {
+          "birthDate": "1975-11-30",
+          "creditScore": 550,
+          "annualIncome": 45000.0,
+          "monthlyDebtAmount": 400.0,
+          "monthlyGrossIncome": 3800.0,
+          "address": {
+            "country": "FR"
+          }
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.eligible",
+        "value": true
+      },
+      {
+        "expression": "request.interestRate",
+        "value": 15.0
+      }
+    ]
+  }
+]

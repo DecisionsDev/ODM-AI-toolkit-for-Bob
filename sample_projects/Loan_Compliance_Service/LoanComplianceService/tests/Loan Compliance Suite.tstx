@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenarioSuiteFormat xmlns="http://schemas.ibm.com/rules/cdi/format" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="Loan Compliance Suite" displayName="Loan Compliance Suite" locale="en-US">
+  <properties>
+    <property xsi:type="stringProperty" name="testCases" displayName="Test cases (JSON)">
+      <value>{"variables":{"request":"com.loan.compliance.LoanRequest"},"tests":{"request.eligible Equals":"request.eligible","request.interestRate Equals":"request.interestRate","request.reason Equals":"request.reason"},"scenarios":[
+{"name":"Eligible adult with excellent credit gets the lowest rate","inputs":{"request":{"loanAmount":20000.0,"applicant":{"birthDate":"1985-03-15","creditScore":820,"annualIncome":80000.0,"monthlyDebtAmount":500.0,"monthlyGrossIncome":6000.0,"address":{"country":"FR"}}}},"expected":{"request.eligible Equals":true,"request.interestRate Equals":10.5}},
+{"name":"Eligible applicant with fair credit gets a higher rate","inputs":{"request":{"loanAmount":15000.0,"applicant":{"birthDate":"1990-07-01","creditScore":620,"annualIncome":50000.0,"monthlyDebtAmount":800.0,"monthlyGrossIncome":4000.0,"address":{"country":"FR"}}}},"expected":{"request.eligible Equals":true,"request.interestRate Equals":14.5}},
+{"name":"Applicant under 18 is rejected","inputs":{"request":{"loanAmount":5000.0,"applicant":{"birthDate":"2015-01-01","creditScore":700,"annualIncome":20000.0,"monthlyDebtAmount":100.0,"monthlyGrossIncome":2000.0,"address":{"country":"FR"}}}},"expected":{"request.reason Equals":"Applicant must be at least 18 years old"}},
+{"name":"Debt-to-income ratio above 40% is rejected","inputs":{"request":{"loanAmount":10000.0,"applicant":{"birthDate":"1980-05-20","creditScore":720,"annualIncome":40000.0,"monthlyDebtAmount":2000.0,"monthlyGrossIncome":4000.0,"address":{"country":"FR"}}}},"expected":{"request.reason Equals":"Applicant's debt-to-income ratio must not exceed 40%"}},
+{"name":"Poor credit score gets the highest rate","inputs":{"request":{"loanAmount":8000.0,"applicant":{"birthDate":"1975-11-30","creditScore":550,"annualIncome":45000.0,"monthlyDebtAmount":400.0,"monthlyGrossIncome":3800.0,"address":{"country":"FR"}}}},"expected":{"request.eligible Equals":true,"request.interestRate Equals":15.0}}
+]}</value>
+    </property>
+  </properties>
+  <jobDescriptor>
+    <jsl:job id="simulation1" version="1.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+      <jsl:properties>
+        <jsl:property name="execution.ruleset.path" value="#{jobParameters['execution.ruleset.path']}"/>
+        <jsl:property name="execution.ruleapp.undeploy" value="#{jobParameters['execution.ruleapp.undeploy']}"/>
+        <jsl:property name="execution.flow.task" value="#{jobParameters['execution.flow.task']}"/>
+        <jsl:property name="execution.user.data" value="#{jobParameters['execution.user.data']}"/>
+        <jsl:property name="execution.estimated.scenario.count" value="5"/>
+        <jsl:property name="execution.scenario.persistence.policy" value="All"/>
+      </jsl:properties>
+      <jsl:listeners>
+        <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.JobListener"/>
+      </jsl:listeners>
+      <jsl:step id="execution1">
+        <jsl:listeners>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener"/>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener"/>
+        </jsl:listeners>
+        <jsl:chunk item-count="100">
+          <jsl:reader ref="odm.toolkit.testing.JsonScenarioReader">
+            <jsl:properties>
+              <jsl:property name="testCases" value="#{jobParameters['testCases']}"/>
+            </jsl:properties>
+          </jsl:reader>
+          <jsl:processor ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor"/>
+          <jsl:writer ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter"/>
+        </jsl:chunk>
+      </jsl:step>
+    </jsl:job>
+  </jobDescriptor>
+  <predicates>
+    <predicate id="request.eligible Equals" name="request.eligible Equals" operand="request.eligible" operator="Equals"/>
+    <predicate id="request.interestRate Equals" name="request.interestRate Equals" operand="request.interestRate" operator="Equals"/>
+    <predicate id="request.reason Equals" name="request.reason Equals" operand="request.reason" operator="Equals"/>
+  </predicates>
+</scenarioSuiteFormat>

@@ -4,7 +4,7 @@ Part of the ODM examples in this repository. For format-level explanations (what
 
 ## Purpose
 
-- Rule project folder: `Mineral Classification/` (name `Mineral Classification`); XOM Java project: `mineral-classification-xom/`.
+- Rule project folder: `MineralClassification/` (name `MineralClassification`); XOM Java project: `mineral-classification-xom/`.
 - Source policy used to generate it: <https://raw.githubusercontent.com/DecisionsDev/policy-corpus/refs/heads/main/nature/mineral-classification.txt>
 
 ## Build status
@@ -32,7 +32,7 @@ XOM sources: `src/com/mineral/classification/JsonExample.java`, `src/com/mineral
 | 1 | general-classification | Fastpath |
 | 2 | silicate-subclassification | Fastpath |
 
-Fastpath = sequential execution, no inference. RetePlus = pattern-matching inference where one rule's effect may trigger others.
+Every task is Fastpath: each rule of a task is evaluated once at task entry, and rules that depend on each other sit in separate packages, in order.
 
 ## Rules by package
 
@@ -78,29 +78,30 @@ then
 ## File inventory
 
 ```
-Mineral Classification/.gitignore
-Mineral Classification/.ruleproject
-Mineral Classification/bom/mineral-classification.b2xa
-Mineral Classification/bom/mineral-classification.bom
-Mineral Classification/bom/mineral-classification_en_US.voc
-Mineral Classification/deployment/MineralClassificationOperation.dop
-Mineral Classification/deployment/deployment.dep
-Mineral Classification/rules/MineralClassificationParameters.var
-Mineral Classification/rules/mineral-classification-ruleflow.rfl
-Mineral Classification/rules/general-classification/.rulepackage
-Mineral Classification/rules/general-classification/Rule1-NativeElement.brl
-Mineral Classification/rules/general-classification/Rule10-OrganicMineral.brl
-Mineral Classification/rules/general-classification/Rule2-Sulfide.brl
-Mineral Classification/rules/general-classification/Rule3-Carbonate.brl
-Mineral Classification/rules/general-classification/Rule4-Halide.brl
-Mineral Classification/rules/general-classification/Rule5-Borate.brl
-Mineral Classification/rules/general-classification/Rule6-Oxide.brl
-Mineral Classification/rules/general-classification/Rule7-Sulfate.brl
-Mineral Classification/rules/general-classification/Rule8-Phosphate.brl
-Mineral Classification/rules/general-classification/Rule9-Silicate.brl
-Mineral Classification/rules/silicate-subclassification/.rulepackage
-Mineral Classification/rules/silicate-subclassification/Rule11-Nesosilicate.brl
-Mineral Classification/rules/silicate-subclassification/Rule12-Phyllosilicate.brl
-Mineral Classification/rules/silicate-subclassification/Rule13-Inosilicate.brl
-Mineral Classification/rules/silicate-subclassification/Rule14-Tectosilicate.brl
+MineralClassification/.gitignore
+MineralClassification/.ruleproject
+MineralClassification/bom/mineral-classification.b2xa
+MineralClassification/bom/mineral-classification.bom
+MineralClassification/bom/mineral-classification_en_US.voc
+MineralClassification/deployment/MineralClassificationOperation.dop
+MineralClassification/deployment/deployment.dep
+MineralClassification/rules/MineralClassificationParameters.var
+MineralClassification/rules/mineral-classification-ruleflow.rfl
+MineralClassification/rules/general-classification/.rulepackage
+MineralClassification/rules/general-classification/Rule1-NativeElement.brl
+MineralClassification/rules/general-classification/Rule10-OrganicMineral.brl
+MineralClassification/rules/general-classification/Rule2-Sulfide.brl
+MineralClassification/rules/general-classification/Rule3-Carbonate.brl
+MineralClassification/rules/general-classification/Rule4-Halide.brl
+MineralClassification/rules/general-classification/Rule5-Borate.brl
+MineralClassification/rules/general-classification/Rule6-Oxide.brl
+MineralClassification/rules/general-classification/Rule7-Sulfate.brl
+MineralClassification/rules/general-classification/Rule8-Phosphate.brl
+MineralClassification/rules/general-classification/Rule9-Silicate.brl
+MineralClassification/rules/silicate-subclassification/.rulepackage
+MineralClassification/rules/silicate-subclassification/Rule11-Nesosilicate.brl
+MineralClassification/rules/silicate-subclassification/Rule12-Phyllosilicate.brl
+MineralClassification/rules/silicate-subclassification/Rule13-Inosilicate.brl
+MineralClassification/rules/silicate-subclassification/Rule14-Tectosilicate.brl
+MineralClassification/tests/Mineral Classification Suite.tstx
 ```

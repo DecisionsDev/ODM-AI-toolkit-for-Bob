@@ -5,6 +5,9 @@
   </eAnnotations>
   <name>CrossBorderFraudDetectionOperation</name>
   <uuid>d038c2de-0d36-43a6-a685-d8ac3dae673e</uuid>
+  <referencedVariables variableName="transaction" variableSetName="CrossBorderFraudDetectionParameters" direction="IN_OUT">
+    <variableSet href="../rules/CrossBorderFraudDetectionParameters.var#4b38b2fc-ca93-4407-9538-4876cd6f14fb"/>
+  </referencedVariables>
   <ruleflow href="../rules/cross-border-fraud-flow.rfl#aa515a0c-8bad-4726-beb9-d06b618b97ac"/>
   <extractor xsi:type="ilog.rules.studio.model.query.extractor:QueryExtractor" name="CrossBorderFraudDetectionOperation_extractor" validator="Default Validator"/>
   <targetRuleProject href="../../CrossBorderFraudDetection#a712610d-70e8-4caa-9b33-6aae8fcde6de"/>

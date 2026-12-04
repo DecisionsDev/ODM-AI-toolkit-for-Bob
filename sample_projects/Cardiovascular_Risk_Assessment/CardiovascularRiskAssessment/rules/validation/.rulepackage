@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>validation</name>
+  <uuid>cfd39368-a59a-42eb-a2c5-11909ddbac2c</uuid>
+  <documentation><![CDATA[Rules for data validation and missing data handling]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

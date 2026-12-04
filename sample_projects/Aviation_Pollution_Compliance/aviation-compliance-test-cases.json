@@ -1,0 +1,128 @@
+[
+  {
+    "name": "Compliant flight - no violation and no penalty",
+    "input": {
+      "request": {
+        "flight": {
+          "aircraftId": "AC-1",
+          "flightNumber": "AF100",
+          "passengerCount": 150,
+          "distanceKm": 1000.0,
+          "fuelVolumeKg": 5000.0,
+          "co2EmissionsKg": 10000.0,
+          "noxEmissionsGrams": 500.0,
+          "particulateMatterMg": 5000.0
+        },
+        "aircraft": {
+          "aircraftId": "AC-1",
+          "certificationDate": "2015-06-01",
+          "ratedThrustKn": 100.0
+        },
+        "airlineOperator": {
+          "operatorId": "OP-1",
+          "operatorName": "SkyAir",
+          "annualCo2EmissionsMetricTons": 5000.0,
+          "baselineEmissions2019_2020": 5000.0
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallViolations",
+        "value": [],
+        "operator": "EqualsUnordered"
+      },
+      {
+        "expression": "request.totalPenaltyAmount",
+        "value": 0.0
+      }
+    ]
+  },
+  {
+    "name": "NOx emissions above 15 g/kN are an emissions-limit violation",
+    "input": {
+      "request": {
+        "flight": {
+          "aircraftId": "AC-2",
+          "flightNumber": "AF200",
+          "noxEmissionsGrams": 2000.0
+        },
+        "aircraft": {
+          "aircraftId": "AC-2",
+          "certificationDate": "2015-06-01",
+          "ratedThrustKn": 100.0
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallViolations",
+        "value": [
+          "EMISSIONS_LIMIT_VIOLATION"
+        ],
+        "operator": "EqualsUnordered"
+      }
+    ]
+  },
+  {
+    "name": "APU used while FEGP was available is a ground-operations violation",
+    "input": {
+      "request": {
+        "flight": {
+          "aircraftId": "AC-3",
+          "flightNumber": "AF300",
+          "apuUsed": true,
+          "fegpAvailable": true
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallViolations",
+        "value": [
+          "GROUND_OPERATIONS_VIOLATION"
+        ],
+        "operator": "EqualsUnordered"
+      }
+    ]
+  },
+  {
+    "name": "Missing aircraft ID is a monitoring violation",
+    "input": {
+      "request": {
+        "flight": {
+          "flightNumber": "AF400"
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallViolations",
+        "value": [
+          "MONITORING_VIOLATION"
+        ],
+        "operator": "EqualsUnordered"
+      }
+    ]
+  },
+  {
+    "name": "Offset deficit of 1,000 t costs 100,000 in penalties",
+    "input": {
+      "request": {
+        "airlineOperator": {
+          "operatorId": "OP-5",
+          "operatorName": "BigAir",
+          "annualCo2EmissionsMetricTons": 20000.0,
+          "baselineEmissions2019_2020": 10000.0,
+          "offsetCreditsPurchased": 9000.0
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.totalPenaltyAmount",
+        "value": 100000.0
+      }
+    ]
+  }
+]

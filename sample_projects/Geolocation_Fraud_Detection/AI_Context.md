@@ -4,18 +4,18 @@ Part of the ODM examples in this repository. For format-level explanations (what
 
 ## Purpose
 
-- Rule project folder: `Geolocation Fraud Detection/` (name `Geolocation Fraud Detection`); XOM Java project: `geolocation-fraud-xom/`.
+- Rule project folder: `GeolocationFraudDetection/` (name `GeolocationFraudDetection`); XOM Java project: `geolocation-fraud-xom/`.
 - Decision domain: Financial transaction fraud validation based on geolocation and velocity data.
 
 ## Build status
 
-Builds successfully (`BUILD SUCCESS`) with IBM Semeru JDK 21 and `rules-compiler.jar`, XOM compiled from `src/`.
+Builds successfully (`BUILD SUCCESS`, ODM 9.6, JDK 21) with `GeolocationFraud.properties`, and the `Geolocation Fraud Suite` test suite passes (`odm run-tests GeolocationFraud.properties`: 9 checks).
 
 ## Decision interface
 
 - Variable `transaction` of type `com.fraud.geolocation.Transaction`, verbalized `the transaction` (rules write `'the transaction'`), direction `IN_OUT`.
 - Operation `GeolocationFraudDetectionOperation`: ruleset `Geolocation_Fraud_Detection_Ruleset`, ruleflow `geolocation-fraud-flow`.
-- Deployment config: `Geolocation Fraud Detection.dep`, `dep` name `Geolocation Fraud Detection`, RuleApp `Geolocation_Fraud_Detection`.
+- Deployment config: `GeolocationFraudDetection.dep`, `dep` name `GeolocationFraudDetection`, RuleApp `Geolocation_Fraud_Detection`.
 
 ## XOM and BOM
 
@@ -34,11 +34,12 @@ XOM sources: `src/com/fraud/geolocation/*.java`.
 | # | Rule package | Mode |
 |---|---|---|
 | 1 | data-enrichment | Fastpath |
-| 2 | geolocation-prescreening | RetePlus |
-| 3 | risk-scoring | RetePlus |
-| 4 | fraud-decision | Fastpath |
+| 2 | geolocation-prescreening | Fastpath |
+| 3 | risk-scoring | Fastpath |
+| 4 | confidence-level | Fastpath |
+| 5 | fraud-decision | Fastpath |
 
-Fastpath = sequential execution, no inference. RetePlus = pattern-matching inference where one rule's effect may trigger others.
+Every task is Fastpath: each rule of a task is evaluated once at task entry, and rules that depend on each other sit in separate packages, in order. `set-confidence-level` reads the total score that the `risk-scoring` rules add to, so it runs in its own `confidence-level` package after them.
 
 ## Rules by package
 
@@ -63,6 +64,8 @@ Fastpath = sequential execution, no inference. RetePlus = pattern-matching infer
 - `score-ip-location-mismatch.brl` (rule): score-ip-location-mismatch
 - `score-unusual-corridor.brl` (rule): score-unusual-corridor
 - `score-velocity-anomaly.brl` (rule): score-velocity-anomaly
+
+### `rules/confidence-level/` — Sets the confidence level from the total risk score
 - `set-confidence-level.brl` (rule): set-confidence-level
 
 ### `rules/fraud-decision/` — Final fraud decisions
@@ -75,38 +78,40 @@ Fastpath = sequential execution, no inference. RetePlus = pattern-matching infer
 ## File inventory
 
 ```
-Geolocation Fraud Detection/.ruleproject
-Geolocation Fraud Detection/bom/geolocation-fraud.b2xa
-Geolocation Fraud Detection/bom/geolocation-fraud.bom
-Geolocation Fraud Detection/bom/geolocation-fraud_en_US.voc
-Geolocation Fraud Detection/deployment/Geolocation Fraud Detection.dep
-Geolocation Fraud Detection/deployment/Geolocation Fraud DetectionOperation.dop
-Geolocation Fraud Detection/rules/Geolocation Fraud DetectionParameters.var
-Geolocation Fraud Detection/rules/geolocation-fraud-flow.rfl
-Geolocation Fraud Detection/rules/data-enrichment/.rulepackage
-Geolocation Fraud Detection/rules/data-enrichment/initialize-risk-score.brl
-Geolocation Fraud Detection/rules/data-enrichment/set-default-fraud-decision.brl
-Geolocation Fraud Detection/rules/data-enrichment/validate-required-fields.brl
-Geolocation Fraud Detection/rules/geolocation-prescreening/.rulepackage
-Geolocation Fraud Detection/rules/geolocation-prescreening/detect-card-presence-location-anomaly.brl
-Geolocation Fraud Detection/rules/geolocation-prescreening/detect-high-risk-country.brl
-Geolocation Fraud Detection/rules/geolocation-prescreening/detect-impossible-travel.brl
-Geolocation Fraud Detection/rules/geolocation-prescreening/detect-ip-location-mismatch.brl
-Geolocation Fraud Detection/rules/geolocation-prescreening/detect-multi-country-velocity.brl
-Geolocation Fraud Detection/rules/geolocation-prescreening/detect-unusual-transaction-corridor.brl
-Geolocation Fraud Detection/rules/geolocation-prescreening/detect-vpn-proxy-tor.brl
-Geolocation Fraud Detection/rules/risk-scoring/.rulepackage
-Geolocation Fraud Detection/rules/risk-scoring/score-card-presence-mismatch.brl
-Geolocation Fraud Detection/rules/risk-scoring/score-high-risk-country.brl
-Geolocation Fraud Detection/rules/risk-scoring/score-impossible-travel.brl
-Geolocation Fraud Detection/rules/risk-scoring/score-ip-location-mismatch.brl
-Geolocation Fraud Detection/rules/risk-scoring/score-unusual-corridor.brl
-Geolocation Fraud Detection/rules/risk-scoring/score-velocity-anomaly.brl
-Geolocation Fraud Detection/rules/risk-scoring/set-confidence-level.brl
-Geolocation Fraud Detection/rules/fraud-decision/.rulepackage
-Geolocation Fraud Detection/rules/fraud-decision/approve-low-risk.brl
-Geolocation Fraud Detection/rules/fraud-decision/decline-high-risk-country.brl
-Geolocation Fraud Detection/rules/fraud-decision/decline-impossible-travel.brl
-Geolocation Fraud Detection/rules/fraud-decision/review-high-risk-country-single.brl
-Geolocation Fraud Detection/rules/fraud-decision/review-moderate-risk.brl
+GeolocationFraudDetection/.ruleproject
+GeolocationFraudDetection/bom/geolocation-fraud.b2xa
+GeolocationFraudDetection/bom/geolocation-fraud.bom
+GeolocationFraudDetection/bom/geolocation-fraud_en_US.voc
+GeolocationFraudDetection/deployment/GeolocationFraudDetection.dep
+GeolocationFraudDetection/deployment/GeolocationFraudDetectionOperation.dop
+GeolocationFraudDetection/rules/GeolocationFraudDetectionParameters.var
+GeolocationFraudDetection/rules/geolocation-fraud-flow.rfl
+GeolocationFraudDetection/rules/confidence-level/.rulepackage
+GeolocationFraudDetection/rules/confidence-level/set-confidence-level.brl
+GeolocationFraudDetection/rules/data-enrichment/.rulepackage
+GeolocationFraudDetection/rules/data-enrichment/initialize-risk-score.brl
+GeolocationFraudDetection/rules/data-enrichment/set-default-fraud-decision.brl
+GeolocationFraudDetection/rules/data-enrichment/validate-required-fields.brl
+GeolocationFraudDetection/rules/fraud-decision/.rulepackage
+GeolocationFraudDetection/rules/fraud-decision/approve-low-risk.brl
+GeolocationFraudDetection/rules/fraud-decision/decline-high-risk-country.brl
+GeolocationFraudDetection/rules/fraud-decision/decline-impossible-travel.brl
+GeolocationFraudDetection/rules/fraud-decision/review-high-risk-country-single.brl
+GeolocationFraudDetection/rules/fraud-decision/review-moderate-risk.brl
+GeolocationFraudDetection/rules/geolocation-prescreening/.rulepackage
+GeolocationFraudDetection/rules/geolocation-prescreening/detect-card-presence-location-anomaly.brl
+GeolocationFraudDetection/rules/geolocation-prescreening/detect-high-risk-country.brl
+GeolocationFraudDetection/rules/geolocation-prescreening/detect-impossible-travel.brl
+GeolocationFraudDetection/rules/geolocation-prescreening/detect-ip-location-mismatch.brl
+GeolocationFraudDetection/rules/geolocation-prescreening/detect-multi-country-velocity.brl
+GeolocationFraudDetection/rules/geolocation-prescreening/detect-unusual-transaction-corridor.brl
+GeolocationFraudDetection/rules/geolocation-prescreening/detect-vpn-proxy-tor.brl
+GeolocationFraudDetection/rules/risk-scoring/.rulepackage
+GeolocationFraudDetection/rules/risk-scoring/score-card-presence-mismatch.brl
+GeolocationFraudDetection/rules/risk-scoring/score-high-risk-country.brl
+GeolocationFraudDetection/rules/risk-scoring/score-impossible-travel.brl
+GeolocationFraudDetection/rules/risk-scoring/score-ip-location-mismatch.brl
+GeolocationFraudDetection/rules/risk-scoring/score-unusual-corridor.brl
+GeolocationFraudDetection/rules/risk-scoring/score-velocity-anomaly.brl
+GeolocationFraudDetection/tests/Geolocation Fraud Suite.tstx
 ```
