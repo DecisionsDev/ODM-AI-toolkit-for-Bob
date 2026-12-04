@@ -1,6 +1,6 @@
 property loadGetterSetterAsProperties "true"
 property origin "xom:/CardiovascularRiskAssessment/cardiovascular-risk-xom"
-property uuid "b2c3d4e5-f6a7-8b9c-0d1e-2f3a4b5c6d7e"
+property uuid "60b2ae83-d1f5-41fd-a989-1a82a681b1fe"
 
 package com.healthcare.cvd;
 

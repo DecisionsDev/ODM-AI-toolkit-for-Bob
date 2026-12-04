@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <com.ibm.rules.studio.model.validation:TestSuite xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:com.ibm.rules.studio.model.validation="http://com.ibm.rules.studio/model/validation.ecore">
   <name>Mineral Classification Suite</name>
-  <uuid>813ad1c0-a92b-4f25-a9cc-fc2a525652a6</uuid>
-  <operationId>8f3a2b1c-4d5e-6f7a-8b9c-0d1e2f3a4b5c</operationId>
+  <uuid>bc9441dc-c98a-4231-bfaa-36451983e826</uuid>
+  <operationId>d89ff22b-c579-4861-abdd-0dade84f30d1</operationId>
   <reportName>Report</reportName>
   <serverName>Test and Simulation Execution</serverName>
   <descriptorFormat>TestDataProvider</descriptorFormat>

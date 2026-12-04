@@ -4,7 +4,7 @@ Part of the ODM examples in this repository. For format-level explanations (what
 
 ## Purpose
 
-- Rule project folder: `Cardiovascular Risk Assessment/` (name `Cardiovascular Risk Assessment`); XOM Java project: `cardiovascular-risk-xom/`.
+- Rule project folder: `CardiovascularRiskAssessment/` (name `CardiovascularRiskAssessment`); XOM Java project: `cardiovascular-risk-xom/`.
 - Source policy used to generate it: <https://raw.githubusercontent.com/DecisionsDev/policy-corpus/refs/heads/main/healthcare/cardiovascular_risk/cardiovascular_risk.txt>
 
 ## Build status
@@ -30,13 +30,16 @@ XOM sources: `src/com/healthcare/cvd/Patient.java`.
 | # | Rule package | Mode |
 |---|---|---|
 | 1 | validation | Fastpath |
-| 2 | high-risk | RetePlus |
+| 2 | high-risk | Fastpath |
 | 3 | medium-risk | Fastpath |
 | 4 | low-risk | Fastpath |
 
-Fastpath = sequential execution, no inference. RetePlus = pattern-matching inference where one rule's effect may trigger others.
+Every task is Fastpath: each rule of a task is evaluated once at task entry, and rules that depend on each other sit in separate packages, in order.
 
 ## Rules by package
+
+### `rules/validation/` — Rules for data validation and missing data handling
+- `check-critical-fields.brl` (rule): check-critical-fields
 
 ### `rules/high-risk/` — Rules for high risk classification
 - `high-risk-age-bp.brl` (rule): high-risk-age-bp
@@ -45,9 +48,6 @@ Fastpath = sequential execution, no inference. RetePlus = pattern-matching infer
 - `high-risk-family-history.brl` (rule): high-risk-family-history
 - `high-risk-ldl.brl` (rule): high-risk-ldl
 
-### `rules/low-risk/` — Rules for low risk classification (default)
-- `default-low-risk.brl` (rule): default-low-risk
-
 ### `rules/medium-risk/` — Rules for medium risk classification
 - `medium-risk-age.brl` (rule): medium-risk-age
 - `medium-risk-bp.brl` (rule): medium-risk-bp
@@ -55,8 +55,8 @@ Fastpath = sequential execution, no inference. RetePlus = pattern-matching infer
 - `medium-risk-ldl.brl` (rule): medium-risk-ldl
 - `medium-risk-low-hdl.brl` (rule): medium-risk-low-hdl
 
-### `rules/validation/` — Rules for data validation and missing data handling
-- `check-critical-fields.brl` (rule): check-critical-fields
+### `rules/low-risk/` — Rules for low risk classification (default)
+- `default-low-risk.brl` (rule): default-low-risk
 
 ## Representative rule
 
@@ -74,35 +74,36 @@ then
 
 ## Design notes
 
-- Severity tiers: `validation` → `high-risk` (RetePlus) → `medium-risk` → `low-risk`. `low-risk/default-low-risk.brl` is the fallback that fires last.
+- Severity tiers: `validation` → `high-risk` → `medium-risk` → `low-risk`, all Fastpath. `low-risk/default-low-risk.brl` is the fallback that fires last.
 - Single business class `Patient`: `smokingHistory` is a string; clinical flags are booleans (`hasDiabetes`, `hasFamilyHistory`, `onBPMedication`, `onCholesterolMedication`, `requiresManualReview`), auto-mapped from getters/setters.
 - The fallback works by state, not by a special construct: `default-low-risk.brl` tests `the risk level of 'the patient' is ""` (nothing assigned yet) and then sets `"Low"`. That is why the low-risk package must run last.
 
 ## File inventory
 
 ```
-Cardiovascular Risk Assessment/.ruleproject
-Cardiovascular Risk Assessment/bom/cardiovascular-risk.b2xa
-Cardiovascular Risk Assessment/bom/cardiovascular-risk.bom
-Cardiovascular Risk Assessment/bom/cardiovascular-risk_en_US.voc
-Cardiovascular Risk Assessment/deployment/CardiovascularRiskAssessment.dep
-Cardiovascular Risk Assessment/deployment/CardiovascularRiskAssessmentOperation.dop
-Cardiovascular Risk Assessment/rules/CardiovascularRiskAssessmentParameters.var
-Cardiovascular Risk Assessment/rules/cardiovascular-risk-ruleflow.rfl
-Cardiovascular Risk Assessment/rules/high-risk/.rulepackage
-Cardiovascular Risk Assessment/rules/high-risk/high-risk-age-bp.brl
-Cardiovascular Risk Assessment/rules/high-risk/high-risk-current-smoker.brl
-Cardiovascular Risk Assessment/rules/high-risk/high-risk-diabetes.brl
-Cardiovascular Risk Assessment/rules/high-risk/high-risk-family-history.brl
-Cardiovascular Risk Assessment/rules/high-risk/high-risk-ldl.brl
-Cardiovascular Risk Assessment/rules/low-risk/.rulepackage
-Cardiovascular Risk Assessment/rules/low-risk/default-low-risk.brl
-Cardiovascular Risk Assessment/rules/medium-risk/.rulepackage
-Cardiovascular Risk Assessment/rules/medium-risk/medium-risk-age.brl
-Cardiovascular Risk Assessment/rules/medium-risk/medium-risk-bp.brl
-Cardiovascular Risk Assessment/rules/medium-risk/medium-risk-former-smoker.brl
-Cardiovascular Risk Assessment/rules/medium-risk/medium-risk-ldl.brl
-Cardiovascular Risk Assessment/rules/medium-risk/medium-risk-low-hdl.brl
-Cardiovascular Risk Assessment/rules/validation/.rulepackage
-Cardiovascular Risk Assessment/rules/validation/check-critical-fields.brl
+CardiovascularRiskAssessment/.ruleproject
+CardiovascularRiskAssessment/bom/cardiovascular-risk.b2xa
+CardiovascularRiskAssessment/bom/cardiovascular-risk.bom
+CardiovascularRiskAssessment/bom/cardiovascular-risk_en_US.voc
+CardiovascularRiskAssessment/deployment/CardiovascularRiskAssessment.dep
+CardiovascularRiskAssessment/deployment/CardiovascularRiskAssessmentOperation.dop
+CardiovascularRiskAssessment/rules/CardiovascularRiskAssessmentParameters.var
+CardiovascularRiskAssessment/rules/cardiovascular-risk-ruleflow.rfl
+CardiovascularRiskAssessment/rules/high-risk/.rulepackage
+CardiovascularRiskAssessment/rules/high-risk/high-risk-age-bp.brl
+CardiovascularRiskAssessment/rules/high-risk/high-risk-current-smoker.brl
+CardiovascularRiskAssessment/rules/high-risk/high-risk-diabetes.brl
+CardiovascularRiskAssessment/rules/high-risk/high-risk-family-history.brl
+CardiovascularRiskAssessment/rules/high-risk/high-risk-ldl.brl
+CardiovascularRiskAssessment/rules/low-risk/.rulepackage
+CardiovascularRiskAssessment/rules/low-risk/default-low-risk.brl
+CardiovascularRiskAssessment/rules/medium-risk/.rulepackage
+CardiovascularRiskAssessment/rules/medium-risk/medium-risk-age.brl
+CardiovascularRiskAssessment/rules/medium-risk/medium-risk-bp.brl
+CardiovascularRiskAssessment/rules/medium-risk/medium-risk-former-smoker.brl
+CardiovascularRiskAssessment/rules/medium-risk/medium-risk-ldl.brl
+CardiovascularRiskAssessment/rules/medium-risk/medium-risk-low-hdl.brl
+CardiovascularRiskAssessment/rules/validation/.rulepackage
+CardiovascularRiskAssessment/rules/validation/check-critical-fields.brl
+CardiovascularRiskAssessment/tests/Cardiovascular Risk Suite.tstx
 ```

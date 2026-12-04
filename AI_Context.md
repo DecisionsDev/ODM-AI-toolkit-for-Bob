@@ -80,10 +80,11 @@ The **build properties file** (`<ProjectName>.properties`) lives at the project-
 uses paths relative to that same directory. Example (`Aviation_Pollution_Compliance.properties`):
 
 ```properties
-project = Aviation Pollution Compliance
-output = Aviation Pollution Compliance/output
+project = AviationPollutionCompliance
+output = AviationPollutionCompliance/output
 dep = Aviation_Pollution_Compliance
-xom-classpath = aviation-compliance-xom/aviation-compliance-xom.jar
+xom-classpath = aviation-compliance-xom/aviation-compliance-xom-1.0.0.jar
+embedded-xom = true
 ```
 
 Run the build from the project directory:
@@ -574,7 +575,7 @@ Each project's `AI_Context.md` has a file-by-file tour. All projects are under `
 | [Luggage_Compliance_Service](sample_projects/Luggage_Compliance_Service/AI_Context.md) | Airline baggage limits and fees | `LuggageRequest` | 5 tasks (Fastpath) | `definitions` iteration over collection, fee calculation |
 | [Aviation_Pollution_Compliance](sample_projects/Aviation_Pollution_Compliance/AI_Context.md) | Emissions limits, CORSIA offsets, penalties | `ComplianceRequest` | 8 tasks (Fastpath) | Arithmetic, null-safe navigation, computed boolean |
 | [AML_Detection_service](sample_projects/AML_Detection_service/AI_Context.md) | Anti-money-laundering alerts and escalation | `AMLRequest` | 5 tasks (Fastpath) | Alert creation methods, cumulative amounts |
-| [CrossBorder_Fraud_Detection](sample_projects/CrossBorder_Fraud_Detection/AI_Context.md) | Cross-border transaction fraud and compliance | `Transaction` | 4 tasks (2 still RetePlus: legacy, `odm export` refuses it) | Compliance pre-screening, risk scoring, fraud decision, audit trail |
+| [CrossBorder_Fraud_Detection](sample_projects/CrossBorder_Fraud_Detection/AI_Context.md) | Cross-border transaction fraud and compliance | `Transaction` | 5 tasks (Fastpath) | Compliance pre-screening, risk scoring, fraud decision, audit trail |
 | [Geolocation_Fraud_Detection](sample_projects/Geolocation_Fraud_Detection/AI_Context.md) | Geolocation and velocity-based fraud risk scoring | `Transaction` | 5 tasks (Fastpath) | Pre-screening anomaly detection, risk scoring, confidence levels |
 | [Loan_Compliance_Service](sample_projects/Loan_Compliance_Service/AI_Context.md) | Loan eligibility and interest pricing | `LoanRequest` | 4 tasks (Fastpath): initialization, validation, pricing, approval | Decision table `.dta` |
 
@@ -593,7 +594,7 @@ Each project's `AI_Context.md` has a file-by-file tour. All projects are under `
 | Deployment UUID (`.dep`) | `6a98fb71-3889-4453-aa58-51c8a4165246` |
 | RuleApp name | `CrossBorderFraudDetectionDeployment` |
 | `dep =` value | `CrossBorderFraudDetectionDeployment` |
-| Ruleflow | 4 tasks: data-enrichment (Fastpath) → compliance-prescreening (RetePlus) → risk-scoring (RetePlus) → fraud-decision (Fastpath). Legacy: must move to Fastpath (`odm deps`, then split chained rules into packages) before `odm export` accepts it |
+| Ruleflow | 5 tasks, all Fastpath: data-enrichment → compliance-prescreening → risk-scoring → confidence-level → fraud-decision |
 | Project-level docs | `sample_projects/CrossBorder_Fraud_Detection/AI_Context.md` |
 
 ## 9. Recipe: building a new project

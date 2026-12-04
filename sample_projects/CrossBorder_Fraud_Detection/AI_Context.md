@@ -32,11 +32,12 @@ XOM sources: `src/com/fraud/crossborder/*.java`.
 | # | Rule package | Mode |
 |---|---|---|
 | 1 | data-enrichment | Fastpath |
-| 2 | compliance-prescreening | RetePlus |
-| 3 | risk-scoring | RetePlus |
-| 4 | fraud-decision | Fastpath |
+| 2 | compliance-prescreening | Fastpath |
+| 3 | risk-scoring | Fastpath |
+| 4 | confidence-level | Fastpath |
+| 5 | fraud-decision | Fastpath |
 
-Fastpath = sequential execution, no inference. RetePlus = pattern-matching inference where one rule's effect may trigger others.
+Every task is Fastpath: each rule of a task is evaluated once at task entry, and rules that depend on each other sit in separate packages, in order. `score-confidence-level` reads the total score that the `risk-scoring` rules add to, so it runs in its own `confidence-level` package after them.
 
 ## Rules by package
 
@@ -56,13 +57,15 @@ Fastpath = sequential execution, no inference. RetePlus = pattern-matching infer
 - `detect-spending-surge.brl` (rule): detect-spending-surge
 
 ### `rules/risk-scoring/` — Risk score calculation and aggregation
-- `score-confidence-level.brl` (rule): score-confidence-level
 - `score-exotic-currency.brl` (rule): score-exotic-currency
 - `score-grey-zone-merchant.brl` (rule): score-grey-zone-merchant
 - `score-high-risk-aml-jurisdiction.brl` (rule): score-high-risk-aml-jurisdiction
 - `score-offshore-provider.brl` (rule): score-offshore-provider
 - `score-sanctioned-country.brl` (rule): score-sanctioned-country
 - `score-spending-surge.brl` (rule): score-spending-surge
+
+### `rules/confidence-level/` — Sets the confidence level from the composite risk score
+- `score-confidence-level.brl` (rule): score-confidence-level
 
 ### `rules/fraud-decision/` — Final fraud decisions
 - `approve-low-risk.brl` (rule): approve-low-risk
@@ -95,8 +98,9 @@ CrossBorderFraudDetection/rules/compliance-prescreening/detect-mandatory-reporti
 CrossBorderFraudDetection/rules/compliance-prescreening/detect-offshore-provider.brl
 CrossBorderFraudDetection/rules/compliance-prescreening/detect-sanctioned-country.brl
 CrossBorderFraudDetection/rules/compliance-prescreening/detect-spending-surge.brl
+CrossBorderFraudDetection/rules/confidence-level/.rulepackage
+CrossBorderFraudDetection/rules/confidence-level/score-confidence-level.brl
 CrossBorderFraudDetection/rules/risk-scoring/.rulepackage
-CrossBorderFraudDetection/rules/risk-scoring/score-confidence-level.brl
 CrossBorderFraudDetection/rules/risk-scoring/score-exotic-currency.brl
 CrossBorderFraudDetection/rules/risk-scoring/score-grey-zone-merchant.brl
 CrossBorderFraudDetection/rules/risk-scoring/score-high-risk-aml-jurisdiction.brl

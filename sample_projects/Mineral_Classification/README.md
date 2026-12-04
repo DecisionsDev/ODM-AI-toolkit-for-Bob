@@ -4,16 +4,16 @@ Create an ODM rule project based on https://github.com/DecisionsDev/policy-corpu
 
 # ODM Rule Project Documentation
 
-**Project:** Mineral Classification
+**Project:** MineralClassification
 
-**Generated:** 2026-03-06 09:54:31
+**Generated:** 2026-12-04 17:02:42
 
 ---
 
 ## 1. Project Overview
 
-- **Project Name:** Mineral Classification
-- **Project UUID:** 1a2b3c4d-5e6f-7a8b-9c0d-1e2f3a4b5c6d
+- **Project Name:** MineralClassification
+- **Project UUID:** 77dfb810-fb2d-4208-be4f-fe20c7de4d74
 - **Project Type:** Decision Service
 
 

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <com.ibm.rules.studio.model.decisionservice:Deployment xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore" ruleAppName="Cardiovascular_Risk_Assessment" managingXom="true">
   <name>CardiovascularRiskAssessment</name>
-  <uuid>e8f9a0b1-c2d3-4e5f-6a7b-8c9d0e1f2a3b</uuid>
+  <uuid>9fccea17-2013-4a69-a4ad-9f9fa2295246</uuid>
   <operations operationName="CardiovascularRiskAssessmentOperation">
-    <operation href="CardiovascularRiskAssessmentOperation.dop#f8a3c2d1-4b5e-6a7f-8c9d-0e1f2a3b4c5d"/>
+    <operation href="CardiovascularRiskAssessmentOperation.dop#0bbe198e-b619-4d3e-bb69-73584f8673c3"/>
     <properties key="ruleset.version">
       <value><![CDATA[1.0]]></value>
     </properties>

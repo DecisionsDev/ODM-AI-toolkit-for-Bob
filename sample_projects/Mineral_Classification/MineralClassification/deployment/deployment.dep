@@ -5,9 +5,9 @@
     <details key="Dep_SnapshotCreationKind" value="ALWAYS"/>
   </eAnnotations>
   <name>deployment</name>
-  <uuid>3e4f5a6b-7c8d-9e0f-1a2b-3c4d5e6f7a8b</uuid>
+  <uuid>e1d441aa-0dee-406f-b932-3683d88430b5</uuid>
   <operations operationName="MineralClassificationOperation">
-    <operation href="MineralClassificationOperation.dop#8f3a2b1c-4d5e-6f7a-8b9c-0d1e2f3a4b5c"/>
+    <operation href="MineralClassificationOperation.dop#d89ff22b-c579-4861-abdd-0dade84f30d1"/>
     <properties key="ruleset.version">
       <value><![CDATA[1.0]]></value>
     </properties>

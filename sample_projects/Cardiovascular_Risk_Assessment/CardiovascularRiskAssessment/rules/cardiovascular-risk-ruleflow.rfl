@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ilog.rules.studio.model.ruleflow:RuleFlow xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.ruleflow="http://ilog.rules.studio/model/ruleflow.ecore">
   <name>cardiovascular-risk-ruleflow</name>
-  <uuid>d2e3f4a5-b6c7-8d9e-0f1a-2b3c4d5e6f7a</uuid>
+  <uuid>c42945bf-77ef-434f-9301-76bb97e6f94e</uuid>
   <locale>en_US</locale>
   <categories>any</categories>
   <rfModel>

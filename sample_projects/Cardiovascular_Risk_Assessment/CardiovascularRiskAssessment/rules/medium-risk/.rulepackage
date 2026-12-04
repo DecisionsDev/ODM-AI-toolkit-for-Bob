@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
   <name>medium-risk</name>
-  <uuid>b8c9d0e1-f2a3-4b5c-6d7e-8f9a0b1c2d3e</uuid>
+  <uuid>7cd90dd7-57c0-43dd-8d74-da8c4c90aa71</uuid>
   <documentation><![CDATA[Rules for medium risk classification]]></documentation>
 </ilog.rules.studio.model.base:RulePackage>

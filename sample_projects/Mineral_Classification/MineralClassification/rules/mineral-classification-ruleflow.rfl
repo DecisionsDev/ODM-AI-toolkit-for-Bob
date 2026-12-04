@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ilog.rules.studio.model.ruleflow:RuleFlow xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.ruleflow="http://ilog.rules.studio/model/ruleflow.ecore">
   <name>mineral-classification-ruleflow</name>
-  <uuid>2d3e4f5a-6b7c-8d9e-0f1a-2b3c4d5e6f7a</uuid>
+  <uuid>a0f32ac6-17a1-41ae-8c77-0ae04437840c</uuid>
   <locale>en_US</locale>
   <categories>any</categories>
   <rfModel>

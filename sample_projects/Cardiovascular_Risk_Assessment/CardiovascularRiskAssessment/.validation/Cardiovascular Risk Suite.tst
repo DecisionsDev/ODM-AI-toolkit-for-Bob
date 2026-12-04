@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <com.ibm.rules.studio.model.validation:TestSuite xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:com.ibm.rules.studio.model.validation="http://com.ibm.rules.studio/model/validation.ecore">
   <name>Cardiovascular Risk Suite</name>
-  <uuid>3ccdf4f3-adec-4f7c-b9e7-f6135c2d586d</uuid>
-  <operationId>f8a3c2d1-4b5e-6a7f-8c9d-0e1f2a3b4c5d</operationId>
+  <uuid>c8586927-6919-4c78-81e2-fe9a36c93a9e</uuid>
+  <operationId>0bbe198e-b619-4d3e-bb69-73584f8673c3</operationId>
   <reportName>Report</reportName>
   <serverName>Test and Simulation Execution</serverName>
   <descriptorFormat>TestDataProvider</descriptorFormat>

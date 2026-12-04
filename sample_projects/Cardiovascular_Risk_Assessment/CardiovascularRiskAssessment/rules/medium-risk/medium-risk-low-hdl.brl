@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ilog.rules.studio.model.brl:ActionRule xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.brl="http://ilog.rules.studio/model/brl.ecore">
   <name>medium-risk-low-hdl</name>
-  <uuid>b0c1d2e3-f4a5-6b7c-8d9e-0f1a2b3c4d5e</uuid>
+  <uuid>f4edb5e7-dcc8-4799-89ec-158e445cf73c</uuid>
   <locale>en_US</locale>
   <definition><![CDATA[if
     the risk level of 'the patient' is ""

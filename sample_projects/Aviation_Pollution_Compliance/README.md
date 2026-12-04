@@ -5,15 +5,15 @@ generate an ODM Rule project based on https://raw.githubusercontent.com/Decision
 Version v1.0.0 of the bob mode
 # ODM Rule Project Documentation
 
-**Project:** Aviation Pollution Compliance
+**Project:** AviationPollutionCompliance
 
-**Generated:** 2026-03-06 09:53:04
+**Generated:** 2026-12-04 17:04:32
 
 ---
 
 ## 1. Project Overview
 
-- **Project Name:** Aviation Pollution Compliance
+- **Project Name:** AviationPollutionCompliance
 - **Project UUID:** C00282B1-32EA-4B36-8514-683A18799D62
 - **Project Type:** Decision Service
 
@@ -24,7 +24,7 @@ Version v1.0.0 of the bob mode
 
 - **Rule Documentation:** 0.0% (0/10) - Score: 0.0/20
 - **Rule Complexity:** 60.0% simple rules (6/10) - Score: 12.0/20
-- **Project Organization:** 7 packages - Score: 15/20
+- **Project Organization:** 8 packages - Score: 15/20
 - **BOM Coverage:** 4 classes defined - Score: 20/20
 - **Vocabulary Coverage:** Score: 0/20
 
@@ -78,13 +78,14 @@ Version v1.0.0 of the bob mode
 
 | Step | Task | Execution Mode | Rule Package |
 |------|------|----------------|--------------|
-| 1 | Monitoring Validation | `Fastpath` | `monitoring` |
-| 2 | Emissions Limits | `Fastpath` | `emissions-limits` |
-| 3 | Fleet Compliance | `Fastpath` | `fleet-compliance` |
-| 4 | CORSIA Offsetting | `RetePlus` | `corsia` |
-| 5 | SAF Incentives | `Fastpath` | `saf-incentives` |
-| 6 | Ground Operations | `Fastpath` | `ground-operations` |
-| 7 | Penalties and Status | `Fastpath` | `penalties` |
+| 1 | monitoring | `Fastpath` | `monitoring` |
+| 2 | emissions-limits | `Fastpath` | `emissions-limits` |
+| 3 | fleet-compliance | `Fastpath` | `fleet-compliance` |
+| 4 | saf-incentives | `Fastpath` | `saf-incentives` |
+| 5 | corsia | `Fastpath` | `corsia` |
+| 6 | corsia-deficit | `Fastpath` | `corsia-deficit` |
+| 7 | ground-operations | `Fastpath` | `ground-operations` |
+| 8 | penalties | `Fastpath` | `penalties` |
 
 **Execution Modes:**
 
@@ -118,6 +119,8 @@ then
 - add "Section 3.1: Operator must participate in GAEA Offsetting Mechanism" to the messages of the airline operator of 'the request'
 
 ---
+
+### Package: `corsia-deficit`
 
 #### Rule: `check-offset-deficit`
 

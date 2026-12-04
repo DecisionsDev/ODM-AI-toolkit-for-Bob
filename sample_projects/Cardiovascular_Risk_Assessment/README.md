@@ -5,16 +5,16 @@ Create an ODM rule project based on https://raw.githubusercontent.com/DecisionsD
 Version v1.0.0 of the bob mode
 # ODM Rule Project Documentation
 
-**Project:** Cardiovascular Risk Assessment
+**Project:** CardiovascularRiskAssessment
 
-**Generated:** 2026-03-06 09:53:35
+**Generated:** 2026-12-04 17:02:42
 
 ---
 
 ## 1. Project Overview
 
-- **Project Name:** Cardiovascular Risk Assessment
-- **Project UUID:** a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
+- **Project Name:** CardiovascularRiskAssessment
+- **Project UUID:** 6f840b90-8f20-4cc6-9dd5-3b53be8ff868
 - **Project Type:** Decision Service
 
 
@@ -71,7 +71,7 @@ Version v1.0.0 of the bob mode
 | Step | Task | Execution Mode | Rule Package |
 |------|------|----------------|--------------|
 | 1 | Validation | `Fastpath` | `validation` |
-| 2 | High Risk Classification | `RetePlus` | `high-risk` |
+| 2 | High Risk Classification | `Fastpath` | `high-risk` |
 | 3 | Medium Risk Classification | `Fastpath` | `medium-risk` |
 | 4 | Low Risk Classification | `Fastpath` | `low-risk` |
 

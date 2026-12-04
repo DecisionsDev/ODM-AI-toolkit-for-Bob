@@ -5,16 +5,16 @@ Create an ODM rule project based on https://raw.githubusercontent.com/DecisionsD
 Version v1.0.0 of the bob mode 
 # ODM Rule Project Documentation
 
-**Project:** AML Detection Service
+**Project:** AMLDetection
 
-**Generated:** 2026-03-06 09:52:48
+**Generated:** 2026-12-04 17:04:32
 
 ---
 
 ## 1. Project Overview
 
-- **Project Name:** AML Detection Service
-- **Project UUID:** a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d
+- **Project Name:** AMLDetection
+- **Project UUID:** 7b2928ab-a387-47cf-baf1-e9a668555678
 - **Project Type:** Decision Service
 
 
@@ -76,11 +76,11 @@ Version v1.0.0 of the bob mode
 
 | Step | Task | Execution Mode | Rule Package |
 |------|------|----------------|--------------|
-| 1 | High Value Transactions | `RetePlus` | `high-value-transactions` |
-| 2 | Jurisdiction Monitoring | `RetePlus` | `jurisdiction-monitoring` |
-| 3 | Customer Risk Scoring | `RetePlus` | `customer-risk-scoring` |
-| 4 | Account Monitoring | `RetePlus` | `account-monitoring` |
-| 5 | Escalation | `Fastpath` | `escalation` |
+| 1 | high-value-transactions | `Fastpath` | `high-value-transactions` |
+| 2 | jurisdiction-monitoring | `Fastpath` | `jurisdiction-monitoring` |
+| 3 | customer-risk-scoring | `Fastpath` | `customer-risk-scoring` |
+| 4 | account-monitoring | `Fastpath` | `account-monitoring` |
+| 5 | escalation | `Fastpath` | `escalation` |
 
 **Execution Modes:**
 

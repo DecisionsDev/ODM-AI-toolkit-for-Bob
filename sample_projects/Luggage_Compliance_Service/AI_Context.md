@@ -4,7 +4,7 @@ Part of the ODM examples in this repository. For format-level explanations (what
 
 ## Purpose
 
-- Rule project folder: `Luggage Compliance Service/` (name `Luggage Compliance Service`); XOM Java project: `luggage-compliance-xom/`.
+- Rule project folder: `LuggageComplianceService/` (name `LuggageComplianceService`); XOM Java project: `luggage-compliance-xom/`.
 - Source policy used to generate it: <https://raw.githubusercontent.com/DecisionsDev/policy-corpus/refs/heads/main/luggage/luggage_policy.txt>
 
 ## Build status
@@ -33,11 +33,11 @@ XOM sources: `src/com/skywings/luggage/AgeCategory.java`, `src/com/skywings/lugg
 |---|---|---|
 | 1 | carry-on-validation | Fastpath |
 | 2 | checked-baggage-validation | Fastpath |
-| 3 | excess-fees | RetePlus |
-| 4 | special-items | RetePlus |
+| 3 | excess-fees | Fastpath |
+| 4 | special-items | Fastpath |
 | 5 | finalization | Fastpath |
 
-Fastpath = sequential execution, no inference. RetePlus = pattern-matching inference where one rule's effect may trigger others.
+Every task is Fastpath: each rule of a task is evaluated once at task entry, and rules that depend on each other sit in separate packages, in order.
 
 ## Rules by package
 
@@ -57,12 +57,12 @@ Fastpath = sequential execution, no inference. RetePlus = pattern-matching infer
 - `calculate-overweight-fee.brl` (rule): calculate-overweight-fee
 - `reject-maximum-limits.brl` (rule): reject-maximum-limits
 
-### `rules/finalization/` — Rules for finalizing the luggage compliance request
-- `set-final-status.brl` (rule): set-final-status
-
 ### `rules/special-items/` — Rules for handling special items (sports equipment, musical instruments, mobility aids)
 - `check-sports-equipment-packing.brl` (rule): check-sports-equipment-packing
 - `waive-mobility-aid-fees.brl` (rule): waive-mobility-aid-fees
+
+### `rules/finalization/` — Rules for finalizing the luggage compliance request
+- `set-final-status.brl` (rule): set-final-status
 
 ## Representative rule
 
@@ -82,37 +82,38 @@ then
 ## Design notes
 
 - Passenger cabin class drives limits: per-class checks live in `carry-on-validation` and `checked-baggage-validation`.
-- `excess-fees` and `special-items` run in RetePlus mode; fee rules iterate bags with a `definitions` block (`set 'bag' to a baggage item in the luggages of 'the request' ;`).
+- Every task is Fastpath; fee rules iterate bags with a `definitions` block (`set 'bag' to a baggage item in the luggages of 'the request' ;`).
 - `finalization/set-final-status.brl` runs last and is an `if … then … else` rule: if `'the request' is compliant` (a computed boolean over the violations) the status becomes `"APPROVED"`, otherwise `"REJECTED"`.
 - Uses custom actions such as `add fee 75 to 'the request'` and `add violation "…" to 'the request'`, each backed by a XOM method plus a `#phrase.action` vocabulary entry.
 
 ## File inventory
 
 ```
-Luggage Compliance Service/.ruleproject
-Luggage Compliance Service/bom/luggage-compliance.b2xa
-Luggage Compliance Service/bom/luggage-compliance.bom
-Luggage Compliance Service/bom/luggage-compliance_en_US.voc
-Luggage Compliance Service/deployment/LuggageComplianceOperation.dop
-Luggage Compliance Service/deployment/Luggage_Compliance_Service.dep
-Luggage Compliance Service/rules/LuggageComplianceParameters.var
-Luggage Compliance Service/rules/luggage-compliance-ruleflow.rfl
-Luggage Compliance Service/rules/carry-on-validation/.rulepackage
-Luggage Compliance Service/rules/carry-on-validation/check-business-carry-on-count.brl
-Luggage Compliance Service/rules/carry-on-validation/check-business-first-carry-on-weight.brl
-Luggage Compliance Service/rules/carry-on-validation/check-carry-on-weight.brl
-Luggage Compliance Service/rules/carry-on-validation/check-economy-carry-on-count.brl
-Luggage Compliance Service/rules/checked-baggage-validation/.rulepackage
-Luggage Compliance Service/rules/checked-baggage-validation/check-business-checked-count.brl
-Luggage Compliance Service/rules/checked-baggage-validation/check-economy-checked-count.brl
-Luggage Compliance Service/rules/checked-baggage-validation/check-first-checked-count.brl
-Luggage Compliance Service/rules/excess-fees/.rulepackage
-Luggage Compliance Service/rules/excess-fees/calculate-oversized-fee.brl
-Luggage Compliance Service/rules/excess-fees/calculate-overweight-fee.brl
-Luggage Compliance Service/rules/excess-fees/reject-maximum-limits.brl
-Luggage Compliance Service/rules/finalization/.rulepackage
-Luggage Compliance Service/rules/finalization/set-final-status.brl
-Luggage Compliance Service/rules/special-items/.rulepackage
-Luggage Compliance Service/rules/special-items/check-sports-equipment-packing.brl
-Luggage Compliance Service/rules/special-items/waive-mobility-aid-fees.brl
+LuggageComplianceService/.ruleproject
+LuggageComplianceService/bom/luggage-compliance.b2xa
+LuggageComplianceService/bom/luggage-compliance.bom
+LuggageComplianceService/bom/luggage-compliance_en_US.voc
+LuggageComplianceService/deployment/LuggageComplianceOperation.dop
+LuggageComplianceService/deployment/Luggage_Compliance_Service.dep
+LuggageComplianceService/rules/LuggageComplianceParameters.var
+LuggageComplianceService/rules/luggage-compliance-ruleflow.rfl
+LuggageComplianceService/rules/carry-on-validation/.rulepackage
+LuggageComplianceService/rules/carry-on-validation/check-business-carry-on-count.brl
+LuggageComplianceService/rules/carry-on-validation/check-business-first-carry-on-weight.brl
+LuggageComplianceService/rules/carry-on-validation/check-carry-on-weight.brl
+LuggageComplianceService/rules/carry-on-validation/check-economy-carry-on-count.brl
+LuggageComplianceService/rules/checked-baggage-validation/.rulepackage
+LuggageComplianceService/rules/checked-baggage-validation/check-business-checked-count.brl
+LuggageComplianceService/rules/checked-baggage-validation/check-economy-checked-count.brl
+LuggageComplianceService/rules/checked-baggage-validation/check-first-checked-count.brl
+LuggageComplianceService/rules/excess-fees/.rulepackage
+LuggageComplianceService/rules/excess-fees/calculate-oversized-fee.brl
+LuggageComplianceService/rules/excess-fees/calculate-overweight-fee.brl
+LuggageComplianceService/rules/excess-fees/reject-maximum-limits.brl
+LuggageComplianceService/rules/finalization/.rulepackage
+LuggageComplianceService/rules/finalization/set-final-status.brl
+LuggageComplianceService/rules/special-items/.rulepackage
+LuggageComplianceService/rules/special-items/check-sports-equipment-packing.brl
+LuggageComplianceService/rules/special-items/waive-mobility-aid-fees.brl
+LuggageComplianceService/tests/Luggage Compliance Suite.tstx
 ```

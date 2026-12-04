@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ilog.rules.studio.model.brl:ActionRule xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.brl="http://ilog.rules.studio/model/brl.ecore">
   <name>high-risk-age-bp</name>
-  <uuid>e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b</uuid>
+  <uuid>b74cf68d-42f4-4c44-a894-02fb3b1cdc73</uuid>
   <locale>en_US</locale>
   <definition><![CDATA[if
     the age of 'the patient' is at least 60

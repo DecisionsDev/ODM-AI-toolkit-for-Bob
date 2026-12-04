@@ -11,7 +11,7 @@
 
   <documentation><![CDATA[
     Rule: Score Confidence Level
-    Package: risk-scoring
+    Package: confidence-level
     Description: Sets the confidence level based on the composite risk score.
     Score 0-30: LOW confidence (accept with monitoring)
     Score 31-60: MEDIUM confidence (flag for review)
