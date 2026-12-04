@@ -10,7 +10,7 @@ If your agent doesn't load skills automatically, read `skills/odm-builder/SKILL.
 
 ## Repository layout
 
-- `projects/<Domain>/<Project Name>/`: rule projects, each next to its XOM project `<domain>-xom/`
+- `sample_projects/<Domain>/<Project Name>/`: rule projects, each next to its XOM project `<domain>-xom/`
 - `skills/odm-builder/`: the skill (instructions, references, `odm` CLI)
 - `buildcommand/rules-compiler/`: the IBM rules compiler, installed with `odm compiler` (licensed: never commit it)
 - `tools/odm-report-generator.py`: Markdown report of a rule project
