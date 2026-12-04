@@ -49,7 +49,7 @@ The command reads the ruleset variables from `rules/*.var`, the BOM attributes f
 - **`input`**: one key per ruleset variable (the `.var` name). The value is the JSON of the XOM object; the reader converts it with Jackson into the `.var` type. Use only fields with a setter (or a constructor/creator) in the XOM. Never include `@JsonIgnore` computed getters.
 - **`expression`**: either a path from a ruleset variable (`transaction.riskScore.totalScore`, BOM attribute names), or a vocabulary navigation built from `{label} of {this}` phrases (`the total score of the risk score of the transaction`). Boolean phrases such as `{this} is KYC complete` are not resolved: write the path instead (`transaction.customer.kycComplete`).
 - **`value`**: a JSON value. The reader converts it to the operand's Java type (read from the XOM getters): `30` becomes an `int`, `["A","B"]` a `List<String>`.
-- **`operator`** (default `Equals`): `Equals`, `NotEquals`, `IsGreaterThan`, `IsGreaterThanOrEquals`, `IsLessThan`, `IsLessThanOrEquals`, `EqualsUnordered`, `EqualsOrdered`, `Contains`.
+- **`operator`** (default `Equals`): `Equals`, `DoesNotEqual`, `IsGreaterThan`, `IsGreaterThanOrEquals`, `IsLessThan`, `IsLessThanOrEquals`, `EqualsUnordered`, `EqualsOrdered`, `Contains`, `DoesNotContain`. These are Decision Center's own operator names (`com.ibm.rules.cdi.testing.OperatorKind`): any other name makes Decision Center fail the whole suite before it runs. `odm test` rewrites `NotEquals` to `DoesNotEqual` and `NotContains` to `DoesNotContain`, with a warning.
 
 Each distinct (path, operator) pair becomes one predicate, with id `<path> <operator>` (the convention Decision Center uses). A scenario only tests the predicates it gives a value for.
 
@@ -132,6 +132,7 @@ Rules when you edit a `.tstx` by hand:
 | Scenario error `Input 'x': Unrecognized field ...` | The JSON input has a field with no setter in the XOM: remove it from the test cases |
 | Test error `Expected value of ...` | The value can't be converted to the operand's type (e.g. text for an `int`) |
 | `GBRED0040E: The ruleset variable 'x' is read but never written` | The `.dop` has no `<referencedVariables>` entry for `x`: run `odm check`, add it with `direction="IN_OUT"`, re-export and re-import |
+| Test report `FAILED` with no scenario run, `testingScenarioFilePredicateErrors_key`; the server log says `No enum constant com.ibm.rules.cdi.testing.OperatorKind.X` | A predicate uses an operator Decision Center doesn't know (e.g. `NotEquals`): use `DoesNotEqual`, re-run `odm test --force`, re-export and re-import |
 | `check '...': cannot map it to a ruleset variable path` | Write the check as a path (`transaction.fraudDecision`), or fix the phrase to match the `.voc` |
 
 ## Running the tests locally

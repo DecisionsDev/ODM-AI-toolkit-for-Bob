@@ -2423,8 +2423,12 @@ public class Odm {
     static final String TEST_READER_CLASS = "odm.toolkit.testing.JsonScenarioReader";
     static final Path TEST_READER_JAR = Paths.get("assets", "test-reader", "odm-json-reader.jar");
     /** Operators the Decision Runner evaluates for a <predicate>. */
-    static final List<String> TEST_OPERATORS = List.of("Equals", "NotEquals", "IsGreaterThan", "IsGreaterThanOrEquals",
-            "IsLessThan", "IsLessThanOrEquals", "EqualsUnordered", "EqualsOrdered", "Contains");
+    // The names of Decision Center's com.ibm.rules.cdi.testing.OperatorKind: any other name fails the whole suite in Decision Center
+    // ("No enum constant ... OperatorKind.X"). The IsBetween* operators take two values and are not supported here.
+    static final List<String> TEST_OPERATORS = List.of("Equals", "DoesNotEqual", "IsGreaterThan", "IsGreaterThanOrEquals",
+            "IsLessThan", "IsLessThanOrEquals", "EqualsUnordered", "EqualsOrdered", "Contains", "DoesNotContain");
+    /** Common misspellings, rewritten to the Decision Center name. */
+    static final Map<String, String> TEST_OPERATOR_ALIASES = Map.of("NotEquals", "DoesNotEqual", "NotContains", "DoesNotContain");
 
     /**
      * Generates a Decision Center test suite (.tstx, a scenarioSuiteFormat descriptor) from a JSON file of test cases.
@@ -2474,6 +2478,10 @@ public class Odm {
                 String expr = strField(chk, "expression", null);
                 if (expr == null || !chk.containsKey("value")) { errs.add(name + ": each check needs \"expression\" and \"value\""); continue; }
                 String op = strField(chk, "operator", "Equals");
+                if (TEST_OPERATOR_ALIASES.containsKey(op)) {
+                    System.out.println("WARN  " + name + ": operator '" + op + "' is not a Decision Center operator, written as '" + TEST_OPERATOR_ALIASES.get(op) + "'");
+                    op = TEST_OPERATOR_ALIASES.get(op);
+                }
                 if (!TEST_OPERATORS.contains(op)) { errs.add(name + ": unknown operator '" + op + "' (use one of " + String.join(", ", TEST_OPERATORS) + ")"); continue; }
                 String operand;
                 try {

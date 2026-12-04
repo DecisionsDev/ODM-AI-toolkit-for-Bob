@@ -326,13 +326,15 @@ public class LocalTestRunner {
         switch (op) {
             case "Equals":
             case "EqualsOrdered": return same(actual, expected);
-            case "NotEquals": return !same(actual, expected);
+            case "DoesNotEqual":
+            case "NotEquals": return !same(actual, expected); // NotEquals: suites generated before the Decision Center name was used
             case "EqualsUnordered": return unordered(actual, expected);
             case "IsGreaterThan": return compare(actual, expected) > 0;
             case "IsGreaterThanOrEquals": return compare(actual, expected) >= 0;
             case "IsLessThan": return compare(actual, expected) < 0;
             case "IsLessThanOrEquals": return compare(actual, expected) <= 0;
             case "Contains": return contains(actual, expected);
+            case "DoesNotContain": return !contains(actual, expected);
             default: throw new IllegalArgumentException("unsupported operator " + op);
         }
     }
