@@ -23,6 +23,7 @@ Describe your business rules in natural language, and the AI assistant acts as a
 - ✅ Business rules in Business Action Language (BAL) and decision tables
 - ✅ Ruleflow orchestration
 - ✅ Deployment configuration
+- ✅ Test suites for Decision Center, which you can also run locally (ODM Builder skill)
 
 **All generated projects are fully compatible with ODM Rule Designer.**
 
@@ -72,6 +73,7 @@ Both paths produce the same kind of ODM project. They differ in where they run, 
 | Use Claude or another agent, or want the same behavior in several tools | 🛠️ **ODM Builder skill** |
 | Need to modify an existing project: add or change rules, extend the model, fix a failing build | 🛠️ **ODM Builder skill** |
 | Need to review an existing project, find why a rule never fires, or design the ruleflow | 🛠️ **ODM Builder skill** |
+| Need test suites for Decision Center, or to test the rules locally | 🛠️ **ODM Builder skill** |
 | Need to deploy to Decision Center or the Rule Execution Server | 🛠️ **ODM Builder skill** |
 | Work on ODM 9.0 to latest version | 🛠️ **ODM Builder skill** (the mode builds with JDK 21 only) |
 | Want a team to share the same ODM guidance by committing it with the project | 🛠️ **ODM Builder skill** (per-project install) |
@@ -309,6 +311,11 @@ Analyse the dependencies between the rules and fix the ruleflow.
 Review the CrossBorderFraudDetection rule project against ODM design best practices.
 ```
 
+**Generate and run test suites**
+```
+Generate test cases for the CrossBorderFraudDetection rule project and run them locally.
+```
+
 **Deploy to Decision Center**
 ```
 Deploy the CrossBorderFraudDetection rule project to Decision Center.
@@ -326,10 +333,93 @@ The skill works in any language, for example: *"Analyse les dépendances entre l
 - **Guaranteed build**: a task is done only when `odm build` prints `BUILD SUCCESS`. The RuleApp embeds the XOM, and the XOM is compiled for `--release 17` so it runs on any ODM 9.x RES.
 - **Best-practice review**: `odm check` validates UUIDs, links and file names, lints BAL, and reports design best-practice violations (rule layout, one action per rule, no `else`/`or`/priorities, Fastpath-only ruleflows, decision table size…). See [`best-practices.md`](skills/odm-builder/references/best-practices.md).
 - **Rule dependencies → ruleflow**: `odm deps` finds which rules write what others read and flags rules that read a value before it is written. `odm ruleflow` rewrites the `.rfl` in the right order. See [`ruleflow-design.md`](skills/odm-builder/references/ruleflow-design.md).
+- **Test suites**: `odm test` turns test cases described in JSON (input values and expected results) into a Decision Center test suite, bundled in the rule project. After `odm export` and import, the suite is in the decision service's **Tests** tab with no extra setup. `odm run-tests` runs the same suites locally on the built ruleset, without Decision Center, and writes an HTML report. See [Write and Run Test Suites Yourself](#-write-and-run-test-suites-yourself).
 - **Decision Center deployment**: `odm export` packages the rule project and its managed XOM library as a zip, which is then imported and deployed through the ODM Management MCP Server. See [`decision-center-deployment.md`](skills/odm-builder/references/decision-center-deployment.md).
 - **RES deployment**: deploys the RuleApp built by `odm build` to the Rule Execution Server console through the ODM Management MCP Server. See [`decision-server-console-deployment.md`](skills/odm-builder/references/decision-server-console-deployment.md).
 
 The agent always asks before it imports or deploys anything. Without the MCP server, it gives you the archive path and the manual steps.
+
+### 🧪 Write and Run Test Suites Yourself
+
+The agent can write and run the tests for you, but you can also do it yourself from a terminal, with no agent and no Decision Center. Use this to check a rule change before you commit it, or to run the tests from a script.
+
+**What you need**: a JDK, and the rules compiler installed once with `odm compiler` (see [Rules Compiler: Nothing to Do](#2️⃣-rules-compiler-nothing-to-do)). The `odm` CLI picks the JDK that matches your ODM release (set `ODM_JAVA_HOME` if it doesn't find it).
+
+The examples use the [Mineral Classification](sample_projects/Mineral_Classification) sample and run from its folder. Define a shortcut first:
+
+```bash
+cd sample_projects/Mineral_Classification
+odm() { java -jar ../../skills/odm-builder/scripts/odm.jar "$@"; }
+```
+
+#### 1. Describe the test cases in JSON
+
+Each test case gives the input of the decision service and the expected results. See [`mineral-classification-test-cases.json`](sample_projects/Mineral_Classification/mineral-classification-test-cases.json):
+
+```json
+[
+  {
+    "name": "Silicate - olivine is a nesosilicate",
+    "input": { "specimen": { "specimenId": "MIN-004", "mohsHardness": 6.5, "containsSiliconOxygenTetrahedra": true, "isolatedTetrahedra": true } },
+    "checks": [
+      { "expression": "specimen.mineralClass", "value": "Silicate" },
+      { "expression": "specimen.silicateSubclass", "value": "Nesosilicate" }
+    ]
+  }
+]
+```
+
+- **`input`**: one key per ruleset variable (the name in `rules/*.var`), whose value is the JSON of the Java object. Use only fields that have a setter in the XOM.
+- **`expression`**: the value to check, as a path from a ruleset variable (`specimen.mineralClass`) or as a vocabulary phrase (`the mineral class of the specimen`).
+- **`value`**: the expected value.
+- **`operator`** (optional, default `Equals`): `DoesNotEqual`, `IsGreaterThan`, `IsGreaterThanOrEquals`, `IsLessThan`, `IsLessThanOrEquals`, `EqualsUnordered`, `EqualsOrdered`, `Contains`, `DoesNotContain`.
+
+#### 2. Generate the test suite
+
+```bash
+odm test MineralClassification "Mineral Classification Suite" --cases mineral-classification-test-cases.json
+```
+
+This writes the suite twice: in `tests/Mineral Classification Suite.tstx`, which the local run uses, and in `.validation/`, which Decision Center uses. After you change the JSON, run the command again with `--force` to replace the suite.
+
+#### 3. Build the ruleset
+
+```bash
+odm xom   mineral-classification-xom          # only after a change to the Java classes
+odm build MineralClassification.properties    # must print BUILD SUCCESS
+```
+
+#### 4. Run the tests
+
+```bash
+odm run-tests MineralClassification.properties
+```
+
+```
+== Mineral Classification Suite (Mineral Classification Suite.tstx)
+PASS  Native element - single chemical element
+PASS  Carbonate - reacts with acid with effervescence
+FAIL  Halide - salty, soluble, evaporite
+  FAIL specimen.mineralClass Equals "Sulfide"   (actual: "Halide")
+PASS  Silicate - olivine is a nesosilicate
+PASS  Silicate - quartz is a tectosilicate
+
+6 passed, 1 failed, 0 error(s)
+report: MineralClassification/output/test-report.html
+```
+
+- A failed check shows the expected value and the `actual` value the rules produced: fix the rules or the test case, then build and run again.
+- Open `test-report.html` in a browser for the details of each scenario. It is a single file you can attach to a ticket or share.
+- The command returns exit code `0` when every check passes and `1` otherwise, so a script can stop on a failure.
+- Options: `--suite <name>` runs only one suite, `--ruleset <name>` picks a ruleset when the RuleApp has several, `--html <file>` writes the report elsewhere.
+
+#### Good to know
+
+- **Build first.** If you changed a rule or the XOM since the last build, `run-tests` stops with `… is older than the rule project or the XOM: run odm build first`.
+- **Decision Center is the reference.** The local run reimplements the test operators, so rare cases (rounding, unusual types) can differ. To run the same suite in Decision Center, run `odm export MineralClassification`, import the ZIP, then open the decision service's **Tests** tab.
+- Only Decision Engine rulesets run locally (the default for new projects).
+
+More details: [`testing.md`](skills/odm-builder/references/testing.md).
 
 ### 🔌 Configure the ODM Management MCP Server for Deployment
 
@@ -401,6 +491,7 @@ Restart the MCP server after you change its configuration. More tips:
 | [`decision-tables.md`](skills/odm-builder/references/decision-tables.md) | Decision tables |
 | [`ruleflow-design.md`](skills/odm-builder/references/ruleflow-design.md) | Rule dependencies and ruleflow design |
 | [`best-practices.md`](skills/odm-builder/references/best-practices.md) | The design best practices checked by `odm check` |
+| [`testing.md`](skills/odm-builder/references/testing.md) | Test suites: `odm test` JSON cases, running them locally with `odm run-tests`, Decision Center Tests tab |
 | [`decision-center-deployment.md`](skills/odm-builder/references/decision-center-deployment.md) | Export and deploy to Decision Center |
 | [`decision-server-console-deployment.md`](skills/odm-builder/references/decision-server-console-deployment.md) | Deploy a RuleApp to the RES console |
 
@@ -499,12 +590,13 @@ For general ODM questions, visit the [ODM Community](https://community.ibm.com/c
 **Current**:
 - [x] ODM Rule Designer Bob mode
 - [x] ODM Builder skill (`odm-builder`; Claude, IBM Bob, other agents) with the `odm` CLI
+- [x] Test suites for Decision Center, also runnable locally (`odm test`, `odm run-tests`)
 - [x] Decision Center deployment
 - [x] RuleApp deployment to the Rule Execution Server
 
 **Coming Soon**:
 - [ ] Align the ODM Rule Designer Bob mode with the skill (`odm` CLI, best-practice checks), or retire it in favor of the skill
-- [ ] Additional Bob modes and skills (testing, migration)
+- [ ] Additional Bob modes and skills (migration)
 - [ ] More sample projects (insurance, logistics, energy)
 - [ ] CI/CD pipeline templates
 
