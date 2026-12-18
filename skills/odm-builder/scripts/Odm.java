@@ -1315,25 +1315,26 @@ public class Odm {
         Set<String> on = new java.util.HashSet<>();
         List<List<String>> out = new ArrayList<>();
         int[] counter = {0};
-        java.util.function.Consumer<String>[] visit = new java.util.function.Consumer[1];
-        visit[0] = v -> {
-            idx.put(v, counter[0]);
-            low.put(v, counter[0]++);
-            stack.add(v);
-            on.add(v);
-            for (String w : g.getOrDefault(v, Set.of())) {
-                if (!idx.containsKey(w)) { visit[0].accept(w); low.put(v, Math.min(low.get(v), low.get(w))); }
-                else if (on.contains(w)) low.put(v, Math.min(low.get(v), idx.get(w)));
-            }
-            if (low.get(v).equals(idx.get(v))) {
-                List<String> comp = new ArrayList<>();
-                String w;
-                do { w = stack.remove(stack.size() - 1); on.remove(w); comp.add(w); } while (!w.equals(v));
-                java.util.Collections.sort(comp);
-                out.add(comp);
+        var visit = new Object() {
+            void accept(String v) {
+                idx.put(v, counter[0]);
+                low.put(v, counter[0]++);
+                stack.add(v);
+                on.add(v);
+                for (String w : g.getOrDefault(v, Set.of())) {
+                    if (!idx.containsKey(w)) { accept(w); low.put(v, Math.min(low.get(v), low.get(w))); }
+                    else if (on.contains(w)) low.put(v, Math.min(low.get(v), idx.get(w)));
+                }
+                if (low.get(v).equals(idx.get(v))) {
+                    List<String> comp = new ArrayList<>();
+                    String w;
+                    do { w = stack.remove(stack.size() - 1); on.remove(w); comp.add(w); } while (!w.equals(v));
+                    java.util.Collections.sort(comp);
+                    out.add(comp);
+                }
             }
         };
-        for (String v : nodes) if (!idx.containsKey(v)) visit[0].accept(v);
+        for (String v : nodes) if (!idx.containsKey(v)) visit.accept(v);
         return out;
     }
 
@@ -1666,8 +1667,11 @@ public class Odm {
     static Path skillDir() {
         try {
             URL loc = Odm.class.getProtectionDomain().getCodeSource().getLocation();
-            Path p = Paths.get(loc.toURI()); // scripts/odm.jar, or scripts/Odm.java in source-launch mode
-            return p.toAbsolutePath().getParent().getParent();
+            // scripts/odm.jar, scripts/Odm.java in source-launch mode, or scripts/target/classes under Maven: the skill is
+            // the nearest folder above that holds SKILL.md (else, as before, the parent of scripts/).
+            Path p = Paths.get(loc.toURI()).toAbsolutePath();
+            for (Path d = p.getParent(); d != null; d = d.getParent()) if (Files.isRegularFile(d.resolve("SKILL.md"))) return d;
+            return p.getParent().getParent();
         } catch (Exception | Error e) {
             return null;
         }
@@ -2336,6 +2340,19 @@ public class Odm {
      * .classpath files, a <targets> element in the .dep, optionally a name with spaces (--rename) and non-Fastpath tasks (--fastpath).
      * It never touches rules, BOM, vocabulary or XOM sources.
      */
+    /** Build .properties keys whose value names the rule project (project, output, dep). */
+    static final Pattern PROPS_RENAMED_KEYS = Pattern.compile("(?m)^((?:project|output|dep)\\s*=\\s*)(.*)$");
+
+    /**
+     * Replaces the project name oldName (plain or percent-encoded) by newName in one pass, where it starts a token
+     * ("../../Old", "rules/OldParameters.var", "OldOperation"), not inside a longer name ("MyOld"). One pass matters:
+     * replacing twice turns Old -> OldTwo -> OldTwoTwo when the new name contains the old one.
+     */
+    static String renameIn(String text, String oldName, String newName) {
+        String alt = quote(oldName).equals(oldName) ? Pattern.quote(oldName) : Pattern.quote(quote(oldName)) + "|" + Pattern.quote(oldName);
+        return Pattern.compile("(?<![A-Za-z0-9_])(?:" + alt + ")").matcher(text).replaceAll(Matcher.quoteReplacement(newName));
+    }
+
     static int cmdFix(Args a) throws IOException {
         Path rp = Paths.get(a.pos(0)).toAbsolutePath().normalize();
         if (!Files.exists(rp.resolve(".ruleproject"))) throw new Fail("no .ruleproject in " + rp);
@@ -2356,7 +2373,7 @@ public class Odm {
                 }
                 // Names and links inside the files (hrefs carry the name percent-encoded, e.g. "Loan%20Service.dop")
                 for (Path f : files) {
-                    String t = read(f), n = t.replace(quote(oldName), rename).replace(oldName, rename);
+                    String t = read(f), n = renameIn(t, oldName, rename);
                     if (!n.equals(t)) { Files.writeString(f, n, StandardCharsets.UTF_8); System.out.println("updated: " + rel(f)); }
                 }
                 // Files named after the project (e.g. "<old>Operation.dop", "<old>Parameters.var", "<old>.dep"), so the links above resolve
@@ -2373,12 +2390,11 @@ public class Odm {
                 // build .properties files next to the project that name it (the dep key follows the .dep <name>, renamed above)
                 for (Path pf : glob(rp.getParent(), ".properties")) {
                     String t = read(pf);
-                    String n = t.replace("project = " + oldName, "project = " + rename).replace(oldName + "/output", rename + "/output");
-                    Matcher dm = Pattern.compile("(?m)^(dep\\s*=\\s*)(.*)$").matcher(n);
+                    Matcher pm = PROPS_RENAMED_KEYS.matcher(t);
                     StringBuilder sb = new StringBuilder();
-                    while (dm.find()) dm.appendReplacement(sb, Matcher.quoteReplacement(dm.group(1) + dm.group(2).replace(oldName, rename)));
-                    dm.appendTail(sb);
-                    n = sb.toString();
+                    while (pm.find()) pm.appendReplacement(sb, Matcher.quoteReplacement(pm.group(1) + renameIn(pm.group(2), oldName, rename)));
+                    pm.appendTail(sb);
+                    String n = sb.toString();
                     if (!n.equals(t)) { Files.writeString(pf, n, StandardCharsets.UTF_8); System.out.println("updated: " + rel(pf)); }
                 }
             }
@@ -2858,7 +2874,6 @@ public class Odm {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;");
     }
 
-    @SuppressWarnings("unchecked")
     static String strField(Map<String, Object> m, String key, String def) {
         Object v = m.get(key);
         return v instanceof String ? (String) v : def;
@@ -2914,7 +2929,7 @@ public class Odm {
     static List<Map<String, Object>> parseJsonArray(String json) {
         json = json.strip();
         if (!json.startsWith("[")) throw new Fail("test cases JSON must be an array (starts with '[')");
-        return (List<Map<String, Object>>) (Object) parseValue(new int[]{0}, json);
+        return (List<Map<String, Object>>) parseValue(new int[]{0}, json);
     }
 
     static Object parseValue(int[] pos, String s) {
