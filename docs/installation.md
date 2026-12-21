@@ -202,8 +202,7 @@ Every project the skill creates or changes opens in ODM Rule Designer:
 - [x] Decision Center deployment
 - [x] RuleApp deployment to the Rule Execution Server
 - [x] ODM Rule Designer Bob mode ([legacy](bob-mode.md))
-
+- [x] More sample projects (insurance, logistics, energy)
 **Coming Soon**:
 - [ ] Additional skills (testing, migration)
-- [ ] More sample projects (insurance, logistics, energy)
 - [ ] CI/CD pipeline templates
