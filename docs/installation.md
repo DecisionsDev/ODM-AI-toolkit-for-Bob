@@ -89,16 +89,6 @@ cp -R ODM-AI-toolkit/skills/odm-builder <project>/.bob/skills/
 
 **Check that it loaded:** reload the Bob window, then ask *"What skills do you have?"*. `odm-builder` should be listed. See the [Bob documentation](https://bob.ibm.com/docs) for more about skills in Bob.
 
-**Set LLM attribution to Git Notes.** Otherwise Bob adds `<!-- Made with Bob -->` at the end of the generated XML files, which breaks the ODM build:
-
-1. Open Bob settings (gear icon ⚙️ in the upper right)
-2. Select **Editor** in the left panel
-3. Select **Git Notes** for **LLM attribution**
-
-![LLM attribution](../images/LLM_attribution.png)
-
-This repository's [`.bob/rules-*/AGENTS.md`](../.bob/rules-agent/AGENTS.md) files also tell Bob's Agent, Plan and Ask modes to follow the skill.
-
 ### Other agents
 
 Any agent that supports the open [Agent Skills](https://agentskills.io) format can use the skill. Copy the `odm-builder` folder into the skills directory given in your agent's documentation.
