@@ -18,7 +18,6 @@ The ODM AI Toolkit gives your AI assistant the expertise of an IBM ODM developer
 |---------------------|-------------------|
 | ⏱️ Days to weeks | ⚡ Minutes to hours |
 | 📝 Manual coding | 🤖 The AI assistant generates everything |
-| 🔧 Complex setup | 🎯 Copy one folder, the rules compiler installs itself |
 | 📚 Steep learning curve | 💬 Natural language prompts, in any language |
 | 🐛 Error-prone | ✅ Best practices built in and checked |
 | 👨‍💻 Requires ODM expertise | 🤖 The AI assistant is the expert |
