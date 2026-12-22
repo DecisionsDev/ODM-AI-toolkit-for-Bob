@@ -2,6 +2,7 @@
 <ilog.rules.studio.model.base:RuleProject xmi:version="2.0"
     xmlns:xmi="http://www.omg.org/XMI"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:com.ibm.rules.studio.model.validation="http://com.ibm.rules.studio/model/validation.ecore"
     xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore"
     xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore"
     xmlns:ilog.rules.studio.model.bom="http://ilog.rules.studio/model/bom.ecore"
@@ -11,7 +12,7 @@
     buildMode="DecisionEngine"
     isADecisionService="true"
     migrationFlag="3"
-    MigratedToOperationId="c8065506-d5f8-49d9-9b07-14cff80ea43e">
+    MigratedToOperationId="d038c2de-0d36-43a6-a685-d8ac3dae673e">
 
   <name>CrossBorderFraudDetection</name>
 
@@ -63,4 +64,8 @@
     <name>resources</name>
   </modelFolders>
 
+
+  <modelFolders xsi:type="com.ibm.rules.studio.model.validation:ValidationFolder">
+    <name>.validation</name>
+  </modelFolders>
 </ilog.rules.studio.model.base:RuleProject>

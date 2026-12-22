@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>escalation</name>
+  <uuid>83cdf1f1-e194-4269-af13-41164de9a841</uuid>
+  <documentation><![CDATA[Rules for alert escalation and compliance reporting]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

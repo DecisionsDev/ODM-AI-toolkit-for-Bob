@@ -15,6 +15,21 @@ java -jar <skill>/scripts/odm.jar export <parent>/<Name>                # --out 
 `export` runs `odm check` (errors only) and refuses to write the archive when:
 - the XOM has no compiled classes, or its `src/` is newer than `bin/`. Run `odm xom` again.
 - the folder name and the `<name>` in `.ruleproject` differ. Decision Center names the decision service after `<name>`.
+- the rule project or the XOM project has no Eclipse `.project`, or the XOM has no `.classpath`, or a `.project` `<name>` differs from the project name. Decision Center imports the archive as Eclipse projects.
+- the project name contains spaces, a `.dep` has a `<targets>` element, or a ruleflow task is not Fastpath. `--force` writes the archive anyway.
+
+It also reads the finished archive back and writes nothing if a required entry is missing (`.project`, `.ruleproject`, `.dep`, `.dop`, the XOM `.project`/`.classpath` and the managed XOM library).
+
+### Repairing a project that did not come from `odm init`
+
+```bash
+java -jar <skill>/scripts/odm.jar fix <parent>/<Name>                      # --rename <CamelName> if the name has spaces, --fastpath for the ruleflow
+java -jar <skill>/scripts/odm.jar xom <parent>/<xom-dir>
+java -jar <skill>/scripts/odm.jar check <parent>/<Name>
+java -jar <skill>/scripts/odm.jar build <parent>/<Name>.properties
+```
+
+`fix` writes the missing `.project` and `.classpath` files, removes `<targets>` from the `.dep`, and with `--rename` renames the project folder, the name and links inside `.ruleproject`, `.dop`, `.dep`, `.var` and `.bom`, the files named after the project (such as `<Name>Operation.dop`, `<Name>Parameters.var`, `<Name>.dep`), and the `project`, `output` and `dep` keys of the build `.properties`. With `--fastpath` it sets every ruleflow task to Fastpath: run `odm deps` first, because rules that chain inside one task need to be split into sequential packages. It never edits rules, vocabulary or XOM sources. Rebuild afterwards: the archive must come from a fresh `odm build`.
 
 It prints the absolute archive path, which the MCP tool needs. The archive uses the same layout as a Rule Designer publish:
 
@@ -45,7 +60,7 @@ The tool names below come from the Decision Center REST API `operationId`s. Thei
 
 After a deployment, the Decision MCP Server (`ibm-odm-decision-mcp-server`), if it is connected, exposes the new ruleset version as a tool once it has been refreshed. Use it to run a smoke test.
 
-**The server reads `file` from its own disk.** It opens the path locally, so it must run on the same machine as the archive (the usual stdio setup in Bob or Claude). If it runs remotely or in a container, the path won't resolve. Copy the archive to a volume the server can see, or use the manual route below.
+**The server reads `file` from its own disk.** It opens the path locally, so it must run on the same machine as the archive (the usual stdio setup, where the agent starts the MCP server locally). If it runs remotely or in a container, the path won't resolve. Copy the archive to a volume the server can see, or use the manual route below.
 
 ### When a tool is missing
 

@@ -1,0 +1,146 @@
+[
+  {
+    "name": "Low-risk customer, small transaction - no alert",
+    "input": {
+      "request": {
+        "customer": {
+          "customerId": "C1",
+          "name": "Alice",
+          "riskScore": 0.2,
+          "kycComplete": true
+        },
+        "currentTransaction": {
+          "transactionId": "T1",
+          "customerId": "C1",
+          "accountId": "A1",
+          "amount": 100.0,
+          "currency": "USD",
+          "transactionType": "DEBIT"
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallRiskLevel",
+        "value": "LOW"
+      },
+      {
+        "expression": "request.ruleTriggeredCount",
+        "value": 0
+      }
+    ]
+  },
+  {
+    "name": "Single transaction of 15,000 USD is flagged HIGH",
+    "input": {
+      "request": {
+        "customer": {
+          "customerId": "C2",
+          "name": "Bob",
+          "riskScore": 0.2,
+          "kycComplete": true
+        },
+        "currentTransaction": {
+          "transactionId": "T2",
+          "customerId": "C2",
+          "accountId": "A2",
+          "amount": 15000.0,
+          "currency": "USD",
+          "transactionType": "TRANSFER"
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallRiskLevel",
+        "value": "HIGH"
+      }
+    ]
+  },
+  {
+    "name": "High-risk customer (score 0.9) is flagged CRITICAL",
+    "input": {
+      "request": {
+        "customer": {
+          "customerId": "C3",
+          "name": "Carol",
+          "riskScore": 0.9,
+          "kycComplete": true
+        },
+        "currentTransaction": {
+          "transactionId": "T3",
+          "customerId": "C3",
+          "accountId": "A3",
+          "amount": 100.0,
+          "currency": "USD",
+          "transactionType": "DEBIT"
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallRiskLevel",
+        "value": "CRITICAL"
+      }
+    ]
+  },
+  {
+    "name": "Medium-risk customer with transaction above 5,000 is flagged MEDIUM",
+    "input": {
+      "request": {
+        "customer": {
+          "customerId": "C4",
+          "name": "Dave",
+          "riskScore": 0.6,
+          "kycComplete": true
+        },
+        "currentTransaction": {
+          "transactionId": "T4",
+          "customerId": "C4",
+          "accountId": "A4",
+          "amount": 6000.0,
+          "currency": "USD",
+          "transactionType": "DEBIT"
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallRiskLevel",
+        "value": "MEDIUM"
+      }
+    ]
+  },
+  {
+    "name": "Counterparty in a high-risk jurisdiction is flagged HIGH",
+    "input": {
+      "request": {
+        "highRiskJurisdictions": [
+          "IR",
+          "KP"
+        ],
+        "customer": {
+          "customerId": "C5",
+          "name": "Eve",
+          "riskScore": 0.2,
+          "kycComplete": true
+        },
+        "currentTransaction": {
+          "transactionId": "T5",
+          "customerId": "C5",
+          "accountId": "A5",
+          "amount": 500.0,
+          "currency": "USD",
+          "transactionType": "TRANSFER",
+          "counterpartyJurisdiction": "IR"
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "request.overallRiskLevel",
+        "value": "HIGH"
+      }
+    ]
+  }
+]

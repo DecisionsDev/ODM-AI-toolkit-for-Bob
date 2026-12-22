@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>high-value-transactions</name>
+  <uuid>706751fd-1461-41a9-850c-07caad0780be</uuid>
+  <documentation><![CDATA[Rules for detecting high-value transactions]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

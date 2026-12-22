@@ -2,7 +2,6 @@
 <com.ibm.rules.studio.model.decisionservice:Deployment xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore" ruleAppName="CrossBorderFraudDetectionDeployment" managingXom="true">
   <name>CrossBorderFraudDetectionDeployment</name>
   <uuid>6a98fb71-3889-4453-aa58-51c8a4165246</uuid>
-  <targets label="res docker free"/>
   <operations operationName="CrossBorderFraudDetectionOperation">
     <operation href="CrossBorderFraudDetectionOperation.dop#d038c2de-0d36-43a6-a685-d8ac3dae673e"/>
     <properties key="ruleset.version">

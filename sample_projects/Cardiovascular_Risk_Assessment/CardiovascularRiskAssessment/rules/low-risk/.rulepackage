@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>low-risk</name>
+  <uuid>67d9824c-cd96-418c-bfb6-42824b640bdf</uuid>
+  <documentation><![CDATA[Rules for low risk classification (default)]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

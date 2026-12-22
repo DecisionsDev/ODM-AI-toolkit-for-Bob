@@ -2,12 +2,13 @@
 
 [← Back to README](../README.md)
 
-The ODM Designer skill works on new and existing rule projects alike. Each prompt below works as is with the [sample projects](../sample_projects/) or with your own projects. Write it in any language: *"Analyse les dépendances entre les règles et propose un ruleflow."*
+The ODM Builder skill works on new and existing rule projects alike. Each prompt below works as is with the [sample projects](../sample_projects/) or with your own projects. Write it in any language: *"Analyse les dépendances entre les règles et propose un ruleflow."*
 
 - [Create a Decision Service from a specification](#create-a-decision-service-from-a-specification)
 - [Evolve an existing rule project](#evolve-an-existing-rule-project)
 - [Review a project against ODM best practices](#review-a-project-against-odm-best-practices)
 - [Fix the rule order](#fix-the-rule-order)
+- [Generate and run test suites](#generate-and-run-test-suites)
 - [Deploy](#deploy)
 
 ---
@@ -112,6 +113,16 @@ Analyse the dependencies between the rules and fix the ruleflow.
 ```
 
 `odm deps` finds which rules write what other rules read, and flags rules that read a value before it is written. `odm ruleflow` rewrites the ruleflow in the right order. See [`ruleflow-design.md`](../skills/odm-builder/references/ruleflow-design.md).
+
+---
+
+## Generate and Run Test Suites
+
+```
+Generate test cases for the CrossBorderFraudDetection rule project and run them locally.
+```
+
+`odm test` turns test cases described in JSON (input values and expected results) into a Decision Center test suite, bundled in the rule project. After `odm export` and import, the suite is in the decision service's **Tests** tab with no extra setup. `odm run-tests` runs the same suites locally on the built ruleset, without Decision Center, and writes an HTML report. To do it yourself without an agent, see [Write and run test suites yourself](testing.md).
 
 ---
 

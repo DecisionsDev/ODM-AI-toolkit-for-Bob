@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md)
 
-> **Legacy.** The ODM Rule Designer Bob mode was the first version of this toolkit. It still works, but new features go to the [ODM Designer skill](../README.md), which also runs in IBM Bob. For a new setup, [install the skill](installation.md).
+> **Legacy.** The ODM Rule Designer Bob mode was the first version of this toolkit. It still works, but new features go to the [ODM Builder skill](../README.md), which also runs in IBM Bob. For a new setup, [install the skill](installation.md).
 
 The mode is an [IBM Bob](https://bob.ibm.com) custom mode, defined in [`files/custom_modes.yaml`](../files/custom_modes.yaml). It generates ODM rule projects from a policy document or a natural language description.
 
@@ -17,7 +17,7 @@ The mode is an [IBM Bob](https://bob.ibm.com) custom mode, defined in [`files/cu
 
 Both produce the same project layout, so you can switch from the mode to the skill at any time.
 
-| | ODM Rule Designer Bob mode | ODM Designer skill |
+| | ODM Rule Designer Bob mode | ODM Builder skill |
 |---|---|---|
 | **Where it runs** | IBM Bob only | IBM Bob, Claude, any [Agent Skills](https://agentskills.io) agent |
 | **Install** | Import `files/custom_modes.yaml` in Bob settings | Copy or symlink the `skills/odm-builder` folder |
@@ -30,6 +30,7 @@ Both produce the same project layout, so you can switch from the mode to the ski
 | **Local build with the rules compiler** | ✅ | ✅ `odm build` (a task is done only on `BUILD SUCCESS`) |
 | **Design best-practice review** | — | ✅ `odm check` |
 | **Rule dependency analysis → ruleflow design** | — | ✅ `odm deps` / `odm ruleflow` |
+| **Test suites for Decision Center, also runnable locally** | — | ✅ `odm test` / `odm run-tests` |
 | **Deploy to Decision Center or the RES console** | — | ✅ via the ODM Management MCP Server |
 
 > **Using both in Bob:** this repository's [`.bob/rules-*/AGENTS.md`](../.bob/rules-agent/AGENTS.md) files tell Bob's Agent, Plan and Ask modes to follow the skill. The 🎯 ODM Rule Designer mode works from its own built-in instructions.

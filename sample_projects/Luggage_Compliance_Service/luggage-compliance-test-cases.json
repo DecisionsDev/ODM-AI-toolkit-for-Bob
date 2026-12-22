@@ -1,0 +1,55 @@
+[
+  {
+    "name": "Economy - compliant luggage is approved without fees",
+    "input": { "request": { "requestId": "REQ-001", "domesticFlight": true,
+      "passenger": { "passengerId": "P1", "name": "Alice", "travelClass": "ECONOMY", "ageCategory": "ADULT" },
+      "baggageItems": [
+        { "itemId": "B1", "baggageType": "CARRY_ON", "weightKg": 6.0, "lengthCm": 50, "widthCm": 30, "heightCm": 20 },
+        { "itemId": "B2", "baggageType": "CHECKED", "weightKg": 20.0, "lengthCm": 70, "widthCm": 45, "heightCm": 30 } ] } },
+    "checks": [
+      { "expression": "request.status", "value": "APPROVED" },
+      { "expression": "request.totalFees", "value": 0.0 }
+    ]
+  },
+  {
+    "name": "Economy - two carry-on bags are rejected",
+    "input": { "request": { "requestId": "REQ-002", "domesticFlight": true,
+      "passenger": { "passengerId": "P2", "name": "Bob", "travelClass": "ECONOMY", "ageCategory": "ADULT" },
+      "baggageItems": [
+        { "itemId": "B1", "baggageType": "CARRY_ON", "weightKg": 3.0, "lengthCm": 50, "widthCm": 30, "heightCm": 20 },
+        { "itemId": "B2", "baggageType": "CARRY_ON", "weightKg": 3.0, "lengthCm": 50, "widthCm": 30, "heightCm": 20 } ] } },
+    "checks": [ { "expression": "request.status", "value": "REJECTED" } ]
+  },
+  {
+    "name": "Economy - overweight checked bag (28 kg) costs 75",
+    "input": { "request": { "requestId": "REQ-003", "domesticFlight": false,
+      "passenger": { "passengerId": "P3", "name": "Carol", "travelClass": "ECONOMY", "ageCategory": "ADULT" },
+      "baggageItems": [
+        { "itemId": "B1", "baggageType": "CHECKED", "weightKg": 28.0, "lengthCm": 70, "widthCm": 45, "heightCm": 30 } ] } },
+    "checks": [
+      { "expression": "request.status", "value": "APPROVED" },
+      { "expression": "request.totalFees", "value": 75.0 }
+    ]
+  },
+  {
+    "name": "Oversized checked bag (170 cm total) costs 100",
+    "input": { "request": { "requestId": "REQ-004", "domesticFlight": false,
+      "passenger": { "passengerId": "P4", "name": "Dave", "travelClass": "ECONOMY", "ageCategory": "ADULT" },
+      "baggageItems": [
+        { "itemId": "B1", "baggageType": "CHECKED", "weightKg": 20.0, "lengthCm": 70, "widthCm": 50, "heightCm": 50 } ] } },
+    "checks": [
+      { "expression": "request.status", "value": "APPROVED" },
+      { "expression": "request.totalFees", "value": 100.0 }
+    ]
+  },
+  {
+    "name": "Business - three checked bags are rejected",
+    "input": { "request": { "requestId": "REQ-005", "domesticFlight": false,
+      "passenger": { "passengerId": "P5", "name": "Eve", "travelClass": "BUSINESS", "ageCategory": "ADULT" },
+      "baggageItems": [
+        { "itemId": "B1", "baggageType": "CHECKED", "weightKg": 20.0, "lengthCm": 70, "widthCm": 45, "heightCm": 30 },
+        { "itemId": "B2", "baggageType": "CHECKED", "weightKg": 20.0, "lengthCm": 70, "widthCm": 45, "heightCm": 30 },
+        { "itemId": "B3", "baggageType": "CHECKED", "weightKg": 20.0, "lengthCm": 70, "widthCm": 45, "heightCm": 30 } ] } },
+    "checks": [ { "expression": "request.status", "value": "REJECTED" } ]
+  }
+]

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>confidence-level</name>
+  <uuid>a3f57aed-a0ef-4597-8d0a-854a355141fb</uuid>
+  <documentation><![CDATA[Sets the confidence level from the composite risk score, after every scoring rule has run.]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

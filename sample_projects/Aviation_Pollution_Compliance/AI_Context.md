@@ -4,7 +4,7 @@ Part of the ODM examples in this repository. For format-level explanations (what
 
 ## Purpose
 
-- Rule project folder: `Aviation Pollution Compliance/` (name `Aviation Pollution Compliance`); XOM Java project: `aviation-compliance-xom/`.
+- Rule project folder: `AviationPollutionCompliance/` (name `AviationPollutionCompliance`); XOM Java project: `aviation-compliance-xom/`.
 - Source policy used to generate it: <https://raw.githubusercontent.com/DecisionsDev/policy-corpus/refs/heads/main/air_transport/airplane_pollution_compliance.txt>
 
 ## Build status
@@ -35,18 +35,18 @@ XOM sources: `src/com/aviation/compliance/Aircraft.java`, `src/com/aviation/comp
 | 1 | monitoring | Fastpath |
 | 2 | emissions-limits | Fastpath |
 | 3 | fleet-compliance | Fastpath |
-| 4 | corsia | RetePlus |
-| 5 | saf-incentives | Fastpath |
-| 6 | ground-operations | Fastpath |
-| 7 | penalties | Fastpath |
+| 4 | saf-incentives | Fastpath |
+| 5 | corsia | Fastpath |
+| 6 | corsia-deficit | Fastpath |
+| 7 | ground-operations | Fastpath |
+| 8 | penalties | Fastpath |
 
-Fastpath = sequential execution, no inference. RetePlus = pattern-matching inference where one rule's effect may trigger others.
+Every task is Fastpath: each rule of a task is evaluated once at task entry, and rules that depend on each other sit in separate packages, in order.
 
 ## Rules by package
 
-### `rules/corsia/` — Rules for CORSIA carbon offsetting compliance
-- `check-corsia-participation.brl` (rule): check-corsia-participation
-- `check-offset-deficit.brl` (rule): check-offset-deficit
+### `rules/monitoring/` — Rules for emissions monitoring validation
+- `validate-flight-data.brl` (rule): validate-flight-data
 
 ### `rules/emissions-limits/` — Rules for emissions limits compliance
 - `check-co2-per-rpk.brl` (rule): check-co2-per-rpk
@@ -56,17 +56,20 @@ Fastpath = sequential execution, no inference. RetePlus = pattern-matching infer
 ### `rules/fleet-compliance/` — Rules for fleet compliance and aircraft certification
 - `check-aircraft-certification.brl` (rule): check-aircraft-certification
 
+### `rules/saf-incentives/` — Rules for Sustainable Aviation Fuel incentives
+- `calculate-saf-credits.brl` (rule): calculate-saf-credits
+
+### `rules/corsia/` — Rules for CORSIA carbon offsetting compliance
+- `check-corsia-participation.brl` (rule): check-corsia-participation
+
+### `rules/corsia-deficit/` — CORSIA offset deficit check, run after the participation rule
+- `check-offset-deficit.brl` (rule): check-offset-deficit
+
 ### `rules/ground-operations/` — Rules for ground operations compliance
 - `check-apu-usage.brl` (rule): check-apu-usage
 
-### `rules/monitoring/` — Rules for emissions monitoring validation
-- `validate-flight-data.brl` (rule): validate-flight-data
-
 ### `rules/penalties/` — Rules for calculating penalties and determining compliance status
 - `calculate-offset-penalty.brl` (rule): calculate-offset-penalty
-
-### `rules/saf-incentives/` — Rules for Sustainable Aviation Fuel incentives
-- `calculate-saf-credits.brl` (rule): calculate-saf-credits
 
 ## Representative rule
 
@@ -86,37 +89,39 @@ then
 
 ## Design notes
 
-- Seven packages named after policy sections (`emissions-limits`, `corsia`, `penalties`, `saf-incentives`, …). Rule messages cite the policy section (e.g. `"Section 7.1: Penalty of $100 per metric ton …"`).
+- Eight packages named after policy sections (`emissions-limits`, `corsia`, `penalties`, `saf-incentives`, …). Rule messages cite the policy section (e.g. `"Section 7.1: Penalty of $100 per metric ton …"`).
 - The property `airlineOperator` replaces the natural but reserved name `operator`.
 - `penalties/calculate-offset-penalty.brl` shows parenthesised arithmetic; every rule tests intermediate objects for `is not null` first.
-- Only `corsia` runs in RetePlus; everything else is Fastpath.
+- Every task is Fastpath. The CORSIA offset deficit check sits in its own `corsia-deficit` package after `corsia`, because it reads what the participation rule sets.
 
 ## File inventory
 
 ```
-Aviation Pollution Compliance/.ruleproject
-Aviation Pollution Compliance/bom/aviation-pollution-compliance.b2xa
-Aviation Pollution Compliance/bom/aviation-pollution-compliance.bom
-Aviation Pollution Compliance/bom/aviation-pollution-compliance_en_US.voc
-Aviation Pollution Compliance/deployment/AviationPollutionComplianceOperation.dop
-Aviation Pollution Compliance/deployment/Aviation_Pollution_Compliance.dep
-Aviation Pollution Compliance/rules/AviationPollutionComplianceParameters.var
-Aviation Pollution Compliance/rules/aviation-compliance-ruleflow.rfl
-Aviation Pollution Compliance/rules/corsia/.rulepackage
-Aviation Pollution Compliance/rules/corsia/check-corsia-participation.brl
-Aviation Pollution Compliance/rules/corsia/check-offset-deficit.brl
-Aviation Pollution Compliance/rules/emissions-limits/.rulepackage
-Aviation Pollution Compliance/rules/emissions-limits/check-co2-per-rpk.brl
-Aviation Pollution Compliance/rules/emissions-limits/check-nox-emissions.brl
-Aviation Pollution Compliance/rules/emissions-limits/check-particulate-matter.brl
-Aviation Pollution Compliance/rules/fleet-compliance/.rulepackage
-Aviation Pollution Compliance/rules/fleet-compliance/check-aircraft-certification.brl
-Aviation Pollution Compliance/rules/ground-operations/.rulepackage
-Aviation Pollution Compliance/rules/ground-operations/check-apu-usage.brl
-Aviation Pollution Compliance/rules/monitoring/.rulepackage
-Aviation Pollution Compliance/rules/monitoring/validate-flight-data.brl
-Aviation Pollution Compliance/rules/penalties/.rulepackage
-Aviation Pollution Compliance/rules/penalties/calculate-offset-penalty.brl
-Aviation Pollution Compliance/rules/saf-incentives/.rulepackage
-Aviation Pollution Compliance/rules/saf-incentives/calculate-saf-credits.brl
+AviationPollutionCompliance/.ruleproject
+AviationPollutionCompliance/bom/aviation-pollution-compliance.b2xa
+AviationPollutionCompliance/bom/aviation-pollution-compliance.bom
+AviationPollutionCompliance/bom/aviation-pollution-compliance_en_US.voc
+AviationPollutionCompliance/deployment/AviationPollutionComplianceOperation.dop
+AviationPollutionCompliance/deployment/Aviation_Pollution_Compliance.dep
+AviationPollutionCompliance/rules/AviationPollutionComplianceParameters.var
+AviationPollutionCompliance/rules/aviation-compliance-ruleflow.rfl
+AviationPollutionCompliance/rules/corsia/.rulepackage
+AviationPollutionCompliance/rules/corsia/check-corsia-participation.brl
+AviationPollutionCompliance/rules/corsia-deficit/.rulepackage
+AviationPollutionCompliance/rules/corsia-deficit/check-offset-deficit.brl
+AviationPollutionCompliance/rules/emissions-limits/.rulepackage
+AviationPollutionCompliance/rules/emissions-limits/check-co2-per-rpk.brl
+AviationPollutionCompliance/rules/emissions-limits/check-nox-emissions.brl
+AviationPollutionCompliance/rules/emissions-limits/check-particulate-matter.brl
+AviationPollutionCompliance/rules/fleet-compliance/.rulepackage
+AviationPollutionCompliance/rules/fleet-compliance/check-aircraft-certification.brl
+AviationPollutionCompliance/rules/ground-operations/.rulepackage
+AviationPollutionCompliance/rules/ground-operations/check-apu-usage.brl
+AviationPollutionCompliance/rules/monitoring/.rulepackage
+AviationPollutionCompliance/rules/monitoring/validate-flight-data.brl
+AviationPollutionCompliance/rules/penalties/.rulepackage
+AviationPollutionCompliance/rules/penalties/calculate-offset-penalty.brl
+AviationPollutionCompliance/rules/saf-incentives/.rulepackage
+AviationPollutionCompliance/rules/saf-incentives/calculate-saf-credits.brl
+AviationPollutionCompliance/tests/Aviation Compliance Suite.tstx
 ```

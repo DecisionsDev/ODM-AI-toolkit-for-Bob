@@ -2,7 +2,7 @@
 
 [← Back to README](../README.md)
 
-This page installs the **ODM Designer skill**. For the earlier Bob custom mode, see [ODM Rule Designer Bob mode (legacy)](bob-mode.md).
+This page installs the **ODM Builder skill**. For the earlier Bob custom mode, see [ODM Rule Designer Bob mode (legacy)](bob-mode.md).
 
 - [Prerequisites](#prerequisites)
 - [1. Get the toolkit](#1-get-the-toolkit)
@@ -196,13 +196,14 @@ Every project the skill creates or changes opens in ODM Rule Designer:
 ## Roadmap
 
 **Current**:
-- [x] ODM Designer skill (Claude, IBM Bob, other agents) with the `odm` CLI
+- [x] ODM Builder skill (Claude, IBM Bob, other agents) with the `odm` CLI
 - [x] Create Decision Services from a specification, and evolve existing rule projects
 - [x] Design best-practice review and rule dependency analysis
+- [x] Test suites for Decision Center, also runnable locally (`odm test`, `odm run-tests`)
 - [x] Decision Center deployment
 - [x] RuleApp deployment to the Rule Execution Server
 - [x] ODM Rule Designer Bob mode ([legacy](bob-mode.md))
 - [x] More sample projects (insurance, logistics, energy)
 **Coming Soon**:
-- [ ] Additional skills (testing, migration)
+- [ ] Additional skills (migration)
 - [ ] CI/CD pipeline templates

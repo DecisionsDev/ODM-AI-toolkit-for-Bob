@@ -1,0 +1,27 @@
+[
+  {
+    "name": "High risk - age 60+ with systolic BP >= 140",
+    "input": { "patient": { "age": 65, "sex": "M", "systolicBP": 150, "diastolicBP": 90, "ldlCholesterol": 100, "hdlCholesterol": 55, "triglycerides": 120, "smokingHistory": "never" } },
+    "checks": [ { "expression": "patient.riskLevel", "value": "High" } ]
+  },
+  {
+    "name": "High risk - current smoker",
+    "input": { "patient": { "age": 35, "sex": "F", "systolicBP": 115, "diastolicBP": 75, "ldlCholesterol": 100, "hdlCholesterol": 60, "triglycerides": 100, "smokingHistory": "current" } },
+    "checks": [ { "expression": "patient.riskLevel", "value": "High" } ]
+  },
+  {
+    "name": "High risk - confirmed diabetes",
+    "input": { "patient": { "age": 40, "sex": "F", "systolicBP": 118, "diastolicBP": 78, "ldlCholesterol": 110, "hdlCholesterol": 58, "triglycerides": 110, "smokingHistory": "never", "hasDiabetes": true } },
+    "checks": [ { "expression": "patient.riskLevel", "value": "High" } ]
+  },
+  {
+    "name": "Medium risk - age between 45 and 59 without other factors",
+    "input": { "patient": { "age": 50, "sex": "M", "systolicBP": 120, "diastolicBP": 80, "ldlCholesterol": 100, "hdlCholesterol": 55, "triglycerides": 120, "smokingHistory": "never" } },
+    "checks": [ { "expression": "patient.riskLevel", "value": "Medium" } ]
+  },
+  {
+    "name": "Low risk - young patient with healthy values",
+    "input": { "patient": { "age": 30, "sex": "F", "systolicBP": 115, "diastolicBP": 72, "ldlCholesterol": 95, "hdlCholesterol": 65, "triglycerides": 90, "smokingHistory": "never" } },
+    "checks": [ { "expression": "patient.riskLevel", "value": "Low" } ]
+  }
+]

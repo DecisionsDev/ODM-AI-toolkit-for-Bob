@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<com.ibm.rules.studio.model.decisionservice:Operation xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore" xmlns:ilog.rules.studio.model.query.extractor="http://ilog.rules.studio/model/query/extractor.ecore" rulesetName="Loan_Compliance_Service_Ruleset" usingRuleflow="true" ruleflowName="loan-compliance-ruleflow" targetRuleProjectName="LoanComplianceService">
+  <name>LoanComplianceOperation</name>
+  <uuid>09cb0c32-d4ab-4065-a37d-88ae6f2e8538</uuid>
+  <referencedVariables variableName="request" variableSetName="LoanComplianceParameters" direction="IN_OUT">
+    <variableSet href="../rules/LoanComplianceParameters.var#74baf84c-d0ed-41b5-86e8-a6d487d1b28a"/>
+  </referencedVariables>
+  <ruleflow href="../rules/loan-compliance-ruleflow.rfl#ef956eec-d000-4de1-aec7-a5ed0293af2f"/>
+  <extractor xsi:type="ilog.rules.studio.model.query.extractor:QueryExtractor" name="LoanComplianceOperation_extractor" validator="Default Validator"/>
+  <targetRuleProject href="../../LoanComplianceService#1d3614c4-c38d-4664-b99c-bc6b2d6563f6"/>
+</com.ibm.rules.studio.model.decisionservice:Operation>

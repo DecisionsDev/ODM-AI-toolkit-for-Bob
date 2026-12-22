@@ -24,6 +24,7 @@ odm() { java -jar skills/odm-builder/scripts/odm.jar "$@"; }
 | **Build**: compile the XOM for `--release 17`, so it runs on any ODM 9.x RES, then build the RuleApp, which embeds the XOM. A task is done only on `BUILD SUCCESS` | `odm xom`, `odm build` |
 | **Check**: UUIDs, links, file names, BAL, and design best practices | `odm check` |
 | **Order the rules**: find which rules write what other rules read, and flag rules that read a value before it is written | `odm deps`, `odm ruleflow` |
+| **Test**: generate a Decision Center test suite from JSON test cases, and run it locally on the built ruleset ([how](testing.md)) | `odm test`, `odm run-tests` |
 | **Export**: package the rule project and its managed XOM library for Decision Center | `odm export` |
 
 Deployment to Decision Center and to the RES console goes through the ODM Management MCP Server: see [Installation, step 4](installation.md#4-optional-configure-deployment).
@@ -44,6 +45,7 @@ The agent reads these guides when a task needs them. You can read them too.
 | [`decision-tables.md`](../skills/odm-builder/references/decision-tables.md) | Decision tables |
 | [`ruleflow-design.md`](../skills/odm-builder/references/ruleflow-design.md) | Rule dependencies and ruleflow design |
 | [`best-practices.md`](../skills/odm-builder/references/best-practices.md) | The design best practices checked by `odm check` |
+| [`testing.md`](../skills/odm-builder/references/testing.md) | Test suites: `odm test` JSON cases, running them locally with `odm run-tests`, Decision Center Tests tab |
 | [`decision-center-deployment.md`](../skills/odm-builder/references/decision-center-deployment.md) | Export and deploy to Decision Center |
 | [`decision-server-console-deployment.md`](../skills/odm-builder/references/decision-server-console-deployment.md) | Deploy a RuleApp to the RES console |
 
@@ -55,9 +57,9 @@ The agent reads these guides when a task needs them. You can read them too.
 ODM-AI-toolkit/
 ├── README.md
 ├── AGENTS.md                      # Points agents to the skill
-├── docs/                          # Installation, use cases, reference, Bob mode
+├── docs/                          # Installation, use cases, testing, reference, Bob mode
 ├── skills/
-│   └── odm-builder/               # ODM Designer skill
+│   └── odm-builder/               # ODM Builder skill
 │       ├── SKILL.md               # Skill entry point
 │       ├── references/            # Guides loaded on demand
 │       ├── scripts/               # odm CLI (odm.jar + Odm.java source)

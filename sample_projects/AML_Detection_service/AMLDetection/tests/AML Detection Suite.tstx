@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenarioSuiteFormat xmlns="http://schemas.ibm.com/rules/cdi/format" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="AML Detection Suite" displayName="AML Detection Suite" locale="en-US">
+  <properties>
+    <property xsi:type="stringProperty" name="testCases" displayName="Test cases (JSON)">
+      <value>{"variables":{"request":"com.banking.aml.AMLRequest"},"tests":{"request.overallRiskLevel Equals":"request.overallRiskLevel","request.ruleTriggeredCount Equals":"request.ruleTriggeredCount"},"scenarios":[
+{"name":"Low-risk customer, small transaction - no alert","inputs":{"request":{"customer":{"customerId":"C1","name":"Alice","riskScore":0.2,"kycComplete":true},"currentTransaction":{"transactionId":"T1","customerId":"C1","accountId":"A1","amount":100.0,"currency":"USD","transactionType":"DEBIT"}}},"expected":{"request.overallRiskLevel Equals":"LOW","request.ruleTriggeredCount Equals":0}},
+{"name":"Single transaction of 15,000 USD is flagged HIGH","inputs":{"request":{"customer":{"customerId":"C2","name":"Bob","riskScore":0.2,"kycComplete":true},"currentTransaction":{"transactionId":"T2","customerId":"C2","accountId":"A2","amount":15000.0,"currency":"USD","transactionType":"TRANSFER"}}},"expected":{"request.overallRiskLevel Equals":"HIGH"}},
+{"name":"High-risk customer (score 0.9) is flagged CRITICAL","inputs":{"request":{"customer":{"customerId":"C3","name":"Carol","riskScore":0.9,"kycComplete":true},"currentTransaction":{"transactionId":"T3","customerId":"C3","accountId":"A3","amount":100.0,"currency":"USD","transactionType":"DEBIT"}}},"expected":{"request.overallRiskLevel Equals":"CRITICAL"}},
+{"name":"Medium-risk customer with transaction above 5,000 is flagged MEDIUM","inputs":{"request":{"customer":{"customerId":"C4","name":"Dave","riskScore":0.6,"kycComplete":true},"currentTransaction":{"transactionId":"T4","customerId":"C4","accountId":"A4","amount":6000.0,"currency":"USD","transactionType":"DEBIT"}}},"expected":{"request.overallRiskLevel Equals":"MEDIUM"}},
+{"name":"Counterparty in a high-risk jurisdiction is flagged HIGH","inputs":{"request":{"highRiskJurisdictions":["IR","KP"],"customer":{"customerId":"C5","name":"Eve","riskScore":0.2,"kycComplete":true},"currentTransaction":{"transactionId":"T5","customerId":"C5","accountId":"A5","amount":500.0,"currency":"USD","transactionType":"TRANSFER","counterpartyJurisdiction":"IR"}}},"expected":{"request.overallRiskLevel Equals":"HIGH"}}
+]}</value>
+    </property>
+  </properties>
+  <jobDescriptor>
+    <jsl:job id="simulation1" version="1.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+      <jsl:properties>
+        <jsl:property name="execution.ruleset.path" value="#{jobParameters['execution.ruleset.path']}"/>
+        <jsl:property name="execution.ruleapp.undeploy" value="#{jobParameters['execution.ruleapp.undeploy']}"/>
+        <jsl:property name="execution.flow.task" value="#{jobParameters['execution.flow.task']}"/>
+        <jsl:property name="execution.user.data" value="#{jobParameters['execution.user.data']}"/>
+        <jsl:property name="execution.estimated.scenario.count" value="5"/>
+        <jsl:property name="execution.scenario.persistence.policy" value="All"/>
+      </jsl:properties>
+      <jsl:listeners>
+        <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.JobListener"/>
+      </jsl:listeners>
+      <jsl:step id="execution1">
+        <jsl:listeners>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener"/>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener"/>
+        </jsl:listeners>
+        <jsl:chunk item-count="100">
+          <jsl:reader ref="odm.toolkit.testing.JsonScenarioReader">
+            <jsl:properties>
+              <jsl:property name="testCases" value="#{jobParameters['testCases']}"/>
+            </jsl:properties>
+          </jsl:reader>
+          <jsl:processor ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor"/>
+          <jsl:writer ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter"/>
+        </jsl:chunk>
+      </jsl:step>
+    </jsl:job>
+  </jobDescriptor>
+  <predicates>
+    <predicate id="request.overallRiskLevel Equals" name="request.overallRiskLevel Equals" operand="request.overallRiskLevel" operator="Equals"/>
+    <predicate id="request.ruleTriggeredCount Equals" name="request.ruleTriggeredCount Equals" operand="request.ruleTriggeredCount" operator="Equals"/>
+  </predicates>
+</scenarioSuiteFormat>

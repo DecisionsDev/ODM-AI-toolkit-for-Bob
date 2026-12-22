@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Native element - single chemical element",
+    "input": { "specimen": { "specimenId": "MIN-001", "specimenName": "Gold nugget", "singleElement": true, "luster": "metallic", "mohsHardness": 2.5, "specificGravity": 19.3, "color": "yellow", "environment": "alluvial" } },
+    "checks": [ { "expression": "specimen.mineralClass", "value": "Native Element" } ]
+  },
+  {
+    "name": "Carbonate - reacts with acid with effervescence",
+    "input": { "specimen": { "specimenId": "MIN-002", "specimenName": "Calcite", "luster": "vitreous", "mohsHardness": 3.0, "specificGravity": 2.7, "color": "colorless", "environment": "sedimentary", "reactsWithAcid": true, "producesEffervescence": true } },
+    "checks": [ { "expression": "specimen.mineralClass", "value": "Carbonate" } ]
+  },
+  {
+    "name": "Halide - salty, soluble, evaporite",
+    "input": { "specimen": { "specimenId": "MIN-003", "specimenName": "Halite", "luster": "vitreous", "mohsHardness": 2.5, "specificGravity": 2.2, "color": "colorless", "taste": "salty", "dissolvesInWater": true, "environment": "evaporite" } },
+    "checks": [ { "expression": "specimen.mineralClass", "value": "Halide" } ]
+  },
+  {
+    "name": "Silicate - olivine is a nesosilicate",
+    "input": { "specimen": { "specimenId": "MIN-004", "specimenName": "Olivine", "luster": "vitreous", "mohsHardness": 6.5, "specificGravity": 3.3, "color": "green", "environment": "igneous", "containsSiliconOxygenTetrahedra": true, "isolatedTetrahedra": true } },
+    "checks": [
+      { "expression": "specimen.mineralClass", "value": "Silicate" },
+      { "expression": "specimen.silicateSubclass", "value": "Nesosilicate" }
+    ]
+  },
+  {
+    "name": "Silicate - quartz is a tectosilicate",
+    "input": { "specimen": { "specimenId": "MIN-005", "specimenName": "Quartz", "luster": "vitreous", "mohsHardness": 7.0, "specificGravity": 2.65, "color": "colorless", "environment": "igneous", "cleavage": "none", "fracture": "conchoidal", "containsSiliconOxygenTetrahedra": true, "frameworkStructure": true } },
+    "checks": [
+      { "expression": "specimen.mineralClass", "value": "Silicate" },
+      { "expression": "specimen.silicateSubclass", "value": "Tectosilicate" }
+    ]
+  }
+]

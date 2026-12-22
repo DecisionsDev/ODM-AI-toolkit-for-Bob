@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.brl:ActionRule xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.brl="http://ilog.rules.studio/model/brl.ecore">
+  <name>initialize-eligibility</name>
+  <uuid>40c0dad9-392a-4f9c-99f1-9f8d2d547522</uuid>
+  <locale>en_US</locale>
+  <definition><![CDATA[if
+    the applicant of 'the request' is not null
+then
+    make it true that 'the request' is eligible ;]]></definition>
+</ilog.rules.studio.model.brl:ActionRule>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.brl:ActionRule xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.brl="http://ilog.rules.studio/model/brl.ecore">
+  <name>Rule3-Carbonate</name>
+  <uuid>2c97f9f6-658c-40a8-8bdc-0d910ee6d1e0</uuid>
+  <locale>en_US</locale>
+  <definition><![CDATA[if
+    'the specimen' reacts with acid
+    and 'the specimen' produces effervescence
+then
+    set the mineral class of 'the specimen' to "Carbonate" ;
+    add "Rule 3: Classified as Carbonate - reacts with dilute hydrochloric acid producing effervescence" to the messages of 'the specimen' ;]]></definition>
+</ilog.rules.studio.model.brl:ActionRule>

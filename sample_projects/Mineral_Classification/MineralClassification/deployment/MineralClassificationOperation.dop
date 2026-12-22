@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<com.ibm.rules.studio.model.decisionservice:Operation xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:com.ibm.rules.studio.model.decisionservice="http://com.ibm.rules.studio/model/decisionservice.ecore" xmlns:ilog.rules.studio.model.query.extractor="http://ilog.rules.studio/model/query/extractor.ecore" rulesetName="Mineral_Classification_Ruleset" usingRuleflow="true" ruleflowName="mineral-classification-ruleflow" targetRuleProjectName="MineralClassification">
+  <name>MineralClassificationOperation</name>
+  <uuid>d89ff22b-c579-4861-abdd-0dade84f30d1</uuid>
+  <referencedVariables variableName="specimen" variableSetName="MineralClassificationParameters" direction="IN_OUT">
+    <variableSet href="../rules/MineralClassificationParameters.var#b08e710a-e395-4103-8ca7-8a97336d81e9"/>
+  </referencedVariables>
+  <ruleflow href="../rules/mineral-classification-ruleflow.rfl#a0f32ac6-17a1-41ae-8c77-0ae04437840c"/>
+  <extractor xsi:type="ilog.rules.studio.model.query.extractor:QueryExtractor" name="MineralClassificationOperation_extractor" validator="Default Validator"/>
+  <targetRuleProject href="../../MineralClassification#77dfb810-fb2d-4208-be4f-fe20c7de4d74"/>
+</com.ibm.rules.studio.model.decisionservice:Operation>

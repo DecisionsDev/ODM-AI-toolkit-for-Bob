@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:VariableSet xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+
+  <name>GeolocationFraudDetectionParameters</name>
+
+  <uuid>3b029c16-ccb0-4dee-b617-5e368cace20e</uuid>
+
+  <documentation><![CDATA[Variables for the Geolocation Fraud Detection decision service.
+The transaction variable is the primary IN_OUT parameter containing all transaction data,
+geolocation information, device info, customer profile, and the risk score output.]]></documentation>
+
+  <variables name="transaction"
+             type="com.fraud.geolocation.Transaction"
+             initialValue=""
+             verbalization="the transaction"/>
+
+</ilog.rules.studio.model.base:VariableSet>

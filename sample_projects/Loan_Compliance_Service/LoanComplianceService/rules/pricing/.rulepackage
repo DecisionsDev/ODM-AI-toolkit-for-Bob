@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ilog.rules.studio.model.base:RulePackage xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:ilog.rules.studio.model.base="http://ilog.rules.studio/model/base.ecore">
+  <name>pricing</name>
+  <uuid>cc6e65d9-a257-4ce9-b186-3ead817fd677</uuid>
+  <documentation><![CDATA[Interest rate pricing rules based on credit score]]></documentation>
+</ilog.rules.studio.model.base:RulePackage>

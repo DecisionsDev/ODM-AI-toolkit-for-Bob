@@ -5,15 +5,15 @@ Create an ODM Rule project based on https://raw.githubusercontent.com/DecisionsD
 Version v1.0.0 of the bob mode
 # ODM Rule Project Documentation
 
-**Project:** Luggage Compliance Service
+**Project:** LuggageComplianceService
 
-**Generated:** 2026-03-06 09:53:57
+**Generated:** 2026-12-04 17:04:32
 
 ---
 
 ## 1. Project Overview
 
-- **Project Name:** Luggage Compliance Service
+- **Project Name:** LuggageComplianceService
 - **Project UUID:** d0f70290-40a0-488f-958f-d2edb9b439b7
 - **Project Type:** Decision Service
 
@@ -71,8 +71,8 @@ Version v1.0.0 of the bob mode
 |------|------|----------------|--------------|
 | 1 | Carry-On Validation | `Fastpath` | `carry-on-validation` |
 | 2 | Checked Baggage Validation | `Fastpath` | `checked-baggage-validation` |
-| 3 | Excess Fees Calculation | `RetePlus` | `excess-fees` |
-| 4 | Special Items Processing | `RetePlus` | `special-items` |
+| 3 | Excess Fees Calculation | `Fastpath` | `excess-fees` |
+| 4 | Special Items Processing | `Fastpath` | `special-items` |
 | 5 | Finalization | `Fastpath` | `finalization` |
 
 **Execution Modes:**

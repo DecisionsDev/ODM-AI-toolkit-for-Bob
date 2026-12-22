@@ -11,7 +11,10 @@
  *   jdk    Show the ODM release of rules-compiler.jar and the JDK it must run on.
  *   compiler  Install rules-compiler.jar in the project (from $ODM_HOME, else the ODM Docker image).
  *   build  Run the ODM rules compiler on the JDK its ODM release requires (XOM always embedded in the RuleApp).
+ *   fix    Repair an existing project for Decision Center: missing .project/.classpath, <targets>, name with spaces.
  *   export Zip the rule project + its compiled XOM for import into Decision Center (decisionServicesImport).
+ *   test   Generate a Decision Center test suite (.validation/*.tst + tests/*.tstx) from JSON test cases.
+ *   run-tests  Run the tests/*.tstx suites locally on the built ruleset (Decision Engine in rules-compiler.jar).
  *   uuid   Print a fresh UUID (for hand-made .dta files).
  *
  * Run:    java -jar odm.jar <subcommand> -h        (any JDK 17+; or, without the jar: java Odm.java <subcommand> ...)
@@ -33,8 +36,10 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,6 +59,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
 import javax.tools.JavaCompiler;
@@ -113,8 +119,12 @@ public class Odm {
             case "xom": return cmdXom(Args.parse(XOM, rest));
             case "jdk": return cmdJdk(Args.parse(JDK, rest));
             case "compiler": return cmdCompiler(Args.parse(COMPILER, rest));
+            case "decision-runner": return cmdDecisionRunner(Args.parse(DECISION_RUNNER, rest));
             case "build": return cmdBuild(Args.parse(BUILD, rest));
+            case "fix": return cmdFix(Args.parse(FIX, rest));
             case "export": return cmdExport(Args.parse(EXPORT, rest));
+            case "test": return cmdTest(Args.parse(TEST, rest));
+            case "run-tests": return cmdRunTests(Args.parse(RUN_TESTS, rest));
             case "uuid": System.out.println(newUuid()); return 0;
             default: throw new Fail("unknown subcommand '" + cmd + "'\n\n" + USAGE, 2);
         }
@@ -216,9 +226,11 @@ public class Odm {
                 + "        </buildCommand>\n    </buildSpec>\n    <natures>" + nat + "\n    </natures>\n</projectDescription>\n";
     }
 
-    static String xomClasspath() {
+    static String xomClasspath() { return xomClasspath(true); }
+
+    static String xomClasspath(boolean jackson) {
         StringBuilder libs = new StringBuilder();
-        for (String[] j : JACKSON) {
+        for (String[] j : jackson ? JACKSON : new String[0][]) {
             libs.append("\n    <classpathentry kind=\"lib\" path=\"lib/").append(j[1]).append('-').append(JACKSON_VERSION).append(".jar\"/>");
         }
         return XML + "<classpath>\n    <classpathentry kind=\"src\" path=\"src\"/>\n"
@@ -233,7 +245,8 @@ public class Odm {
                 {"ilog.rules.studio.model.rule:TemplateFolder", "templates"},
                 {"ilog.rules.studio.model.query:QueryFolder", "queries"},
                 {"com.ibm.rules.studio.model.decisionservice:OperationFolder", "deployment"},
-                {"ilog.rules.studio.model.base:ResourceFolder", "resources"}};
+                {"ilog.rules.studio.model.base:ResourceFolder", "resources"},
+                {"com.ibm.rules.studio.model.validation:ValidationFolder", ".validation"}};
         StringBuilder mf = new StringBuilder();
         for (String[] f : folders) {
             mf.append("  <modelFolders xsi:type=\"").append(f[0]).append("\">\n    <name>").append(f[1]).append("</name>\n  </modelFolders>\n");
@@ -241,8 +254,9 @@ public class Odm {
         String ns = Stream.of("base", "bom", "query", "rule", "xom")
                 .map(m -> "xmlns:ilog.rules.studio.model." + m + "=\"http://ilog.rules.studio/model/" + m + ".ecore\"")
                 .collect(Collectors.joining(" "));
+        String nsValidation = "xmlns:com.ibm.rules.studio.model.validation=\"http://com.ibm.rules.studio/model/validation.ecore\"";
         return XML + "<ilog.rules.studio.model.base:RuleProject " + NS_XMI + " "
-                + "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" " + NS_DS + " " + ns + " "
+                + "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" " + NS_DS + " " + nsValidation + " " + ns + " "
                 + "buildMode=\"DecisionEngine\" isADecisionService=\"true\" migrationFlag=\"3\" MigratedToOperationId=\"" + u.get("dop") + "\">\n"
                 + "  <name>" + name + "</name>\n  <uuid>" + u.get("project") + "</uuid>\n  <outputLocation>output</outputLocation>\n"
                 + "  <categories>any</categories>\n"
@@ -811,6 +825,22 @@ public class Odm {
             }
         }
 
+        // Every ruleset variable must be declared by each operation, or Decision Center test runs fail with GBRED0040E
+        Set<String> varNames = new TreeSet<>();
+        for (Path p : glob(rp.resolve("rules"), ".var")) {
+            Matcher vm = Pattern.compile("<variables\\b[^>]*\\bname=\"([^\"]+)\"").matcher(read(p));
+            while (vm.find()) varNames.add(vm.group(1));
+        }
+        for (Path p : glob(rp.resolve("deployment"), ".dop")) {
+            String t = read(p);
+            for (String vn : varNames) {
+                if (!Pattern.compile("<referencedVariables\\b[^>]*\\bvariableName=\"" + Pattern.quote(vn) + "\"").matcher(t).find()) {
+                    errs.add(relSlash(p, rp) + ": variable '" + vn + "' is not declared in <referencedVariables> "
+                            + "(GBRED0040E 'read but never written' when Decision Center builds the test archive)");
+                }
+            }
+        }
+
         // OUT variables must be created by the ruleset, or the compiler reports GBRED0040E
         Map<String, String> outVars = new HashMap<>(); // variable name -> .dop file
         for (Path p : glob(rp.resolve("deployment"), ".dop")) {
@@ -825,6 +855,17 @@ public class Odm {
                 if (vn == null || !outVars.containsKey(vn) || (init != null && !init.isBlank()) || type == null || !type.contains(".")) continue;
                 errs.add(relSlash(p, rp) + ": OUT variable '" + vn + "' has an empty initialValue (GBRED0040E at build) — set initialValue=\"new "
                         + type + "()\"");
+            }
+        }
+
+        // Decision Center imports the archive as Eclipse projects: both need a .project, the XOM also a .classpath.
+        String xomProj = xomName(rp);
+        projectFileCheck(rp.resolve(".project"), pname, "rule project", errs);
+        if (xomProj != null && Files.isDirectory(rp.resolveSibling(xomProj))) {
+            Path xdir = rp.resolveSibling(xomProj);
+            projectFileCheck(xdir.resolve(".project"), xomProj, "XOM project", errs);
+            if (!Files.isRegularFile(xdir.resolve(".classpath"))) {
+                errs.add(xomProj + "/.classpath missing: Decision Center cannot read the XOM project (run `odm fix " + rel(rp) + "`)");
             }
         }
 
@@ -892,12 +933,37 @@ public class Odm {
             }
         }
 
+        Set<String> fake = placeholderUuids(rp);
+        if (!fake.isEmpty()) {
+            warns.add(fake.size() + " UUID(s) are not random (e.g. " + fake.iterator().next() + "): the same placeholder in another project"
+                    + " breaks the Decision Center import; run `odm fix " + rel(rp) + " --new-uuids`");
+        }
+
         if (lint) bestPractices(rp, warns);
 
         for (String w : warns) System.out.println("WARN  " + w);
         for (String e : errs) System.out.println("ERROR " + e);
         System.out.println("check: " + errs.size() + " error(s), " + warns.size() + " warning(s), " + ids.size() + " UUIDs");
         return errs.isEmpty() ? 0 : 1;
+    }
+
+    /** Name of the XOM Java project the .ruleproject points to (SystemXOMPathEntry), or null. */
+    static String xomName(Path rp) throws IOException {
+        if (!Files.exists(rp.resolve(".ruleproject"))) return null;
+        return group(Pattern.compile("<entries[^>]*SystemXOMPathEntry\"[^>]*\\bname=\"([^\"]+)\""), read(rp.resolve(".ruleproject")), 1);
+    }
+
+    /** An Eclipse .project must exist and carry the expected project name. */
+    static void projectFileCheck(Path f, String expected, String what, List<String> errs) throws IOException {
+        String label = f.getParent().getFileName() + "/.project";
+        if (!Files.isRegularFile(f)) {
+            errs.add(label + " missing: Decision Center cannot import the " + what + " (run `odm fix <project>`)");
+            return;
+        }
+        String n = group(NAME, read(f), 1);
+        if (n == null || !n.strip().equals(expected)) {
+            errs.add(label + ": <name> is '" + (n == null ? "" : n.strip()) + "', must be '" + expected + "' (run `odm fix <project>`)");
+        }
     }
 
     static final Pattern BOM_CLASS = Pattern.compile("^\\s*(?:public\\s+)?(?:(?:final|abstract)\\s+)*(?:class|interface)\\s+(\\w+)");
@@ -1251,25 +1317,26 @@ public class Odm {
         Set<String> on = new java.util.HashSet<>();
         List<List<String>> out = new ArrayList<>();
         int[] counter = {0};
-        java.util.function.Consumer<String>[] visit = new java.util.function.Consumer[1];
-        visit[0] = v -> {
-            idx.put(v, counter[0]);
-            low.put(v, counter[0]++);
-            stack.add(v);
-            on.add(v);
-            for (String w : g.getOrDefault(v, Set.of())) {
-                if (!idx.containsKey(w)) { visit[0].accept(w); low.put(v, Math.min(low.get(v), low.get(w))); }
-                else if (on.contains(w)) low.put(v, Math.min(low.get(v), idx.get(w)));
-            }
-            if (low.get(v).equals(idx.get(v))) {
-                List<String> comp = new ArrayList<>();
-                String w;
-                do { w = stack.remove(stack.size() - 1); on.remove(w); comp.add(w); } while (!w.equals(v));
-                java.util.Collections.sort(comp);
-                out.add(comp);
+        var visit = new Object() {
+            void accept(String v) {
+                idx.put(v, counter[0]);
+                low.put(v, counter[0]++);
+                stack.add(v);
+                on.add(v);
+                for (String w : g.getOrDefault(v, Set.of())) {
+                    if (!idx.containsKey(w)) { accept(w); low.put(v, Math.min(low.get(v), low.get(w))); }
+                    else if (on.contains(w)) low.put(v, Math.min(low.get(v), idx.get(w)));
+                }
+                if (low.get(v).equals(idx.get(v))) {
+                    List<String> comp = new ArrayList<>();
+                    String w;
+                    do { w = stack.remove(stack.size() - 1); on.remove(w); comp.add(w); } while (!w.equals(v));
+                    java.util.Collections.sort(comp);
+                    out.add(comp);
+                }
             }
         };
-        for (String v : nodes) if (!idx.containsKey(v)) visit[0].accept(v);
+        for (String v : nodes) if (!idx.containsKey(v)) visit.accept(v);
         return out;
     }
 
@@ -1602,8 +1669,11 @@ public class Odm {
     static Path skillDir() {
         try {
             URL loc = Odm.class.getProtectionDomain().getCodeSource().getLocation();
-            Path p = Paths.get(loc.toURI()); // scripts/odm.jar, or scripts/Odm.java in source-launch mode
-            return p.toAbsolutePath().getParent().getParent();
+            // scripts/odm.jar, scripts/Odm.java in source-launch mode, or scripts/target/classes under Maven: the skill is
+            // the nearest folder above that holds SKILL.md (else, as before, the parent of scripts/).
+            Path p = Paths.get(loc.toURI()).toAbsolutePath();
+            for (Path d = p.getParent(); d != null; d = d.getParent()) if (Files.isRegularFile(d.resolve("SKILL.md"))) return d;
+            return p.getParent().getParent();
         } catch (Exception | Error e) {
             return null;
         }
@@ -1791,6 +1861,72 @@ public class Odm {
     static final String ODM_IMAGE = "icr.io/cpopen/odm-k8s/odm";
     static final String ODM_IMAGE_BUILDCOMMAND = "/opt/ibm/wlp/usr/servers/defaultServer/apps/decisioncenter.war/assets/buildcommand.zip";
 
+    // ------------------------------------------------------------------------- IBM license
+
+    static final String ODM_IMAGE_LICENSES = "/opt/ibm/wlp/usr/servers/defaultServer/apps/licenses";
+    static final Path PROJECT_LICENSES = Paths.get("buildcommand", "licenses");
+
+    /** The user accepted the ODM license: --accept-license, or LICENSE=accept as for the ODM image itself. */
+    static boolean licenseAccepted(Args a) {
+        return a.flag("accept-license") || "accept".equalsIgnoreCase(System.getenv("LICENSE"));
+    }
+
+    /**
+     * Copies the ODM license terms of the image (container id) into <root>/buildcommand/licenses, in the user's language
+     * when the image has it, else in English, and returns the file.
+     */
+    static Path copyImageLicense(String docker, String id, String tag, Path root) throws IOException {
+        Path dir = Files.createDirectories(root.resolve(PROJECT_LICENSES));
+        String lang = Locale.getDefault().getLanguage();
+        for (String l : lang.isEmpty() || lang.equals("en") ? List.of("en") : List.of(lang, "en")) {
+            Path out = dir.resolve("ODM-" + tag + "-license-" + l + ".txt");
+            try {
+                exec(docker, "cp", id + ":" + ODM_IMAGE_LICENSES + "/Lic_" + l + ".txt", out.toString());
+                return out;
+            } catch (Fail missing) {
+                // no license in that language: try English
+            }
+        }
+        throw new Fail("no license terms found in " + ODM_IMAGE_LICENSES + " of the ODM image: nothing was installed");
+    }
+
+    /** "IBM Operational Decision Manager for Developers V9.6 (5725-B69)", read from a license file; null if absent. */
+    static String licensedProgram(Path license) {
+        try {
+            List<String> lines = Files.readAllLines(license, StandardCharsets.UTF_8);
+            for (int i = 0; i + 1 < lines.size(); i++) {
+                if (lines.get(i).startsWith("Program Name")) return lines.get(i + 1).strip();
+            }
+        } catch (IOException e) {
+            // unreadable or not UTF-8: no program name
+        }
+        return null;
+    }
+
+    /** Stops an install until the user has accepted the license. */
+    static Fail licenseRequired(String what, Path license, String command) {
+        String program = license == null ? null : licensedProgram(license);
+        return new Fail(what + " is IBM-licensed" + (program == null ? "" : ": " + program) + ". Nothing was installed.\n"
+                + (license != null ? "Read the license terms: " + license + "\n" : "Read the license terms of your ODM distribution.\n")
+                + "The user must accept them. Once they have, run again with --accept-license (or with LICENSE=accept, as for the ODM image):\n  "
+                + command + " --accept-license");
+    }
+
+    /** Records who accepted what, next to the installed jars. */
+    static void recordLicenseAcceptance(Path dir, String source, Path license) throws IOException {
+        Files.writeString(dir.resolve("LICENSE-ACCEPTED.txt"),
+                "IBM license terms accepted on " + java.time.OffsetDateTime.now().withNano(0) + " by " + System.getProperty("user.name")
+                        + " (" + (System.getenv("LICENSE") != null && "accept".equalsIgnoreCase(System.getenv("LICENSE")) ? "LICENSE=accept" : "--accept-license") + ")\n"
+                        + "Source: " + source + "\n"
+                        + (license != null ? "Terms: " + license + "\n" : ""),
+                StandardCharsets.UTF_8);
+    }
+
+    static String odmCommand(String sub, Path root) {
+        Path sd = skillDir();
+        return (sd == null ? "odm" : "java -jar " + sd.resolve("scripts").resolve("odm.jar")) + " " + sub + " --dir " + root;
+    }
+
     /** Installs rules-compiler.jar into <dir>/buildcommand/rules-compiler: from $ODM_HOME if it has one, else from the ODM Docker image. */
     static int cmdCompiler(Args a) throws IOException {
         Path root = Paths.get(a.get("dir")).toAbsolutePath().normalize();
@@ -1804,6 +1940,8 @@ public class Odm {
 
         String home = a.get("odm-home") != null ? a.get("odm-home") : System.getenv("ODM_HOME");
         Path fromHome = home == null || home.isEmpty() ? null : Paths.get(home).toAbsolutePath().resolve(PROJECT_COMPILER);
+        String source = null; // set when the jar comes from the image: the license was accepted here
+        Path acceptedLicense = null;
         if (fromHome != null && Files.isRegularFile(fromHome)) {
             Files.copy(fromHome, part, StandardCopyOption.REPLACE_EXISTING);
             System.out.println("copied from ODM install: " + fromHome);
@@ -1818,6 +1956,10 @@ public class Odm {
             String id = exec(docker, "create", "--pull", "always", image).strip();
             Path zip = Files.createTempFile("buildcommand", ".zip");
             try {
+                Path license = copyImageLicense(docker, id, tag, root);
+                if (!licenseAccepted(a)) throw licenseRequired("rules-compiler.jar", license, odmCommand("compiler", root) + (tag.equals("latest") ? "" : " --tag " + tag));
+                source = image;
+                acceptedLicense = license;
                 exec(docker, "cp", id + ":" + ODM_IMAGE_BUILDCOMMAND, zip.toString());
                 try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zip.toFile())) {
                     ZipEntry e = zf.getEntry("rules-compiler/rules-compiler.jar");
@@ -1837,6 +1979,7 @@ public class Odm {
         }
         OdmRelease r = odmRelease(part);
         Files.move(part, dest, StandardCopyOption.REPLACE_EXISTING);
+        if (source != null) recordLicenseAcceptance(dest.getParent(), source, acceptedLicense);
         System.out.println("rules compiler: " + dest);
         System.out.println("ODM version:    " + r.version());
         System.out.println("required Java:  " + r.jdk());
@@ -1847,6 +1990,166 @@ public class Odm {
         }
         System.out.println("Do not commit buildcommand/rules-compiler/: it is IBM-licensed.");
         return 0;
+    }
+
+    // ------------------------------------------------------------------------- decision-runner
+
+    static final Path PROJECT_DECISION_RUNNER = Paths.get("buildcommand", "decision-runner");
+    static final String ODM_IMAGE_DECISION_RUNNER = "/opt/ibm/wlp/usr/servers/defaultServer/apps/DecisionRunner.war";
+
+    /**
+     * The Decision Runner jars run-tests needs (J2SE session, RESService, Scenario/Test, Jackson, batch and JCA APIs),
+     * as file-name patterns so that other fix packs match, with the number of jars each pattern must find.
+     */
+    static final Map<String, Integer> DECISION_RUNNER_JARS = new LinkedHashMap<>();
+    static {
+        DECISION_RUNNER_JARS.put("jrules-engine-.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("jrules-res-.*execution.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("continuous-decision-improvement-core-.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("continuous-decision-improvement-runtime-.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("jackson-(core|databind|annotations)-.*\\.jar", 3);
+        DECISION_RUNNER_JARS.put("javax\\.batch-api.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("javax\\.inject.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("(jakarta|javax)\\.resource-api.*\\.jar", 1);
+    }
+
+    /** The jars of DecisionRunner.war/WEB-INF/lib that run-tests needs; fails, naming what is missing, when one is absent. */
+    static List<String> selectDecisionRunnerJars(Collection<String> names) {
+        List<String> picked = new ArrayList<>(), missing = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : DECISION_RUNNER_JARS.entrySet()) {
+            List<String> hit = names.stream().filter(n -> n.matches(e.getKey())).sorted().collect(Collectors.toList());
+            if (hit.size() < e.getValue()) missing.add(e.getKey() + (e.getValue() > 1 ? " (" + e.getValue() + " jars)" : ""));
+            picked.addAll(hit);
+        }
+        if (!missing.isEmpty()) {
+            throw new Fail("DecisionRunner.war has no jar matching: " + String.join(", ", missing)
+                    + ". This ODM release is not supported by run-tests' Decision Runner mode: use --engine rules-compiler");
+        }
+        return picked;
+    }
+
+    /** The jrules-engine jar of a Decision Runner runtime directory, or null when the directory holds none. */
+    static Path decisionRunnerEngine(Path dir) throws IOException {
+        if (!Files.isDirectory(dir)) return null;
+        for (Path j : glob(dir, ".jar")) if (j.getFileName().toString().startsWith("jrules-engine-")) return j;
+        return null;
+    }
+
+    /**
+     * The installed Decision Runner runtime, or null. Search order, as for the compiler: buildcommand/decision-runner
+     * in the working directory and in the project root, --decision-runner, $ODM_DECISION_RUNNER.
+     */
+    static Path findDecisionRunner(Args a, Path projectRoot, List<String> tried) throws IOException {
+        Set<Path> candidates = new LinkedHashSet<>();
+        candidates.add(Paths.get("").toAbsolutePath().normalize().resolve(PROJECT_DECISION_RUNNER));
+        if (projectRoot != null) candidates.add(projectRoot.toAbsolutePath().normalize().resolve(PROJECT_DECISION_RUNNER));
+        if (a.get("decision-runner") != null) candidates.add(Paths.get(a.get("decision-runner")).toAbsolutePath().normalize());
+        String env = System.getenv("ODM_DECISION_RUNNER");
+        if (env != null && !env.isEmpty()) candidates.add(Paths.get(env).toAbsolutePath().normalize());
+        for (Path c : candidates) {
+            if (decisionRunnerEngine(c) != null) return c;
+            tried.add(c.toString());
+        }
+        return null;
+    }
+
+    static String decisionRunnerHelp(Path projectRoot, List<String> tried) {
+        Path root = (projectRoot != null ? projectRoot : Paths.get("")).toAbsolutePath().normalize();
+        Path sd = skillDir();
+        String odm = sd == null ? "odm" : "java -jar " + sd.resolve("scripts").resolve("odm.jar");
+        return "no Decision Runner runtime found. Tried:\n  - " + String.join("\n  - ", tried)
+                + "\nInstall it with:\n  " + odm + " decision-runner --dir " + root
+                + "\nor run on the rules compiler's engine with --engine rules-compiler.";
+    }
+
+    /** Installs the Decision Runner jars run-tests needs into <dir>/buildcommand/decision-runner, from the ODM image or a DecisionRunner.war. */
+    static int cmdDecisionRunner(Args a) throws IOException {
+        Path root = Paths.get(a.get("dir")).toAbsolutePath().normalize();
+        Path dest = root.resolve(PROJECT_DECISION_RUNNER);
+        Path installed = decisionRunnerEngine(dest);
+        if (installed != null && !a.flag("force")) {
+            System.out.println("already installed: " + dest + " (ODM " + odmRelease(installed).version() + "; --force to replace)");
+            return 0;
+        }
+        Path tmp = Files.createTempDirectory("odm-decision-runner");
+        String source;
+        Path license = null;
+        try {
+            Path lib = tmp.resolve("lib");
+            if (a.get("war") != null) {
+                Path war = Paths.get(a.get("war")).toAbsolutePath().normalize();
+                if (!licenseAccepted(a)) throw licenseRequired("The Decision Runner runtime", null, odmCommand("decision-runner", root) + " --war " + war);
+                source = war.toString();
+                if (Files.isDirectory(war)) lib = war.resolve("WEB-INF").resolve("lib");
+                else if (Files.isRegularFile(war)) unzipWarLib(war, lib);
+                else throw new Fail("--war: not found: " + war);
+                if (!Files.isDirectory(lib)) throw new Fail("no WEB-INF/lib in " + war);
+                System.out.println("taking the jars from " + war);
+            } else {
+                String tag = imageTag(a.get("tag"));
+                String image = ODM_IMAGE + ":" + tag;
+                String docker = containerTool();
+                System.out.println("extracting it from the ODM Docker image " + image + " (" + docker + "; pulls it when the registry has a newer one, starts no server)");
+                String id = exec(docker, "create", "--pull", "always", image).strip();
+                source = image;
+                try {
+                    license = copyImageLicense(docker, id, tag, root);
+                    if (!licenseAccepted(a)) throw licenseRequired("The Decision Runner runtime", license, odmCommand("decision-runner", root) + (tag.equals("latest") ? "" : " --tag " + tag));
+                    try {
+                        exec(docker, "cp", id + ":" + ODM_IMAGE_DECISION_RUNNER + "/WEB-INF/lib", tmp.toString());
+                    } catch (Fail exploded) {
+                        // the war is not exploded in this image: copy the archive and read its WEB-INF/lib
+                        Path war = tmp.resolve("DecisionRunner.war");
+                        exec(docker, "cp", id + ":" + ODM_IMAGE_DECISION_RUNNER, war.toString());
+                        unzipWarLib(war, lib);
+                    }
+                } finally {
+                    try {
+                        exec(docker, "rm", id);
+                    } catch (Fail ignored) {
+                        System.out.println("WARN  could not remove container " + id);
+                    }
+                }
+            }
+            List<String> names = new ArrayList<>();
+            for (Path j : glob(lib, ".jar")) names.add(j.getFileName().toString());
+            List<String> picked = selectDecisionRunnerJars(names);
+            Files.createDirectories(dest);
+            for (Path old : glob(dest, ".jar")) Files.delete(old);
+            long bytes = 0;
+            for (String n : picked) {
+                Files.copy(lib.resolve(n), dest.resolve(n), StandardCopyOption.REPLACE_EXISTING);
+                bytes += Files.size(dest.resolve(n));
+            }
+            recordLicenseAcceptance(dest, source, license);
+            OdmRelease r = odmRelease(decisionRunnerEngine(dest));
+            System.out.println("Decision Runner runtime: " + dest + " (" + picked.size() + " jars, " + (bytes >> 20) + " MB)");
+            System.out.println("ODM version:    " + r.version());
+            System.out.println("required Java:  " + r.jdk());
+            List<String> tried = new ArrayList<>();
+            Path compiler = findCompilerJar(a, root, tried);
+            if (compiler != null && !odmRelease(compiler).version().equals(r.version())) {
+                System.out.println("WARN  the rules compiler is ODM " + odmRelease(compiler).version() + ": run `odm compiler --force` so builds match the tested release");
+            }
+            System.out.println("Do not commit buildcommand/decision-runner/: it is IBM-licensed.");
+        } finally {
+            deleteTree(tmp);
+        }
+        return 0;
+    }
+
+    /** Extracts the WEB-INF/lib/*.jar entries of a war into dir. */
+    static void unzipWarLib(Path war, Path dir) throws IOException {
+        Files.createDirectories(dir);
+        try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(war.toFile())) {
+            for (ZipEntry e : java.util.Collections.list(zf.entries())) {
+                String n = e.getName();
+                if (!n.startsWith("WEB-INF/lib/") || !n.endsWith(".jar") || n.indexOf('/', "WEB-INF/lib/".length()) >= 0) continue;
+                try (InputStream in = zf.getInputStream(e)) {
+                    Files.copy(in, dir.resolve(n.substring("WEB-INF/lib/".length())), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
     }
 
     /** "latest" (no version asked), or the release tag major.minor of a 9.x version: 9.5.0.1 -> 9.5. */
@@ -2014,7 +2317,7 @@ public class Odm {
     /** Rule project files left out of the Decision Center archive (build output, local files, the XOM library we regenerate). */
     static boolean exportSkip(Path r) {
         String first = r.getName(0).toString(), last = r.getFileName().toString();
-        if (first.equals("output") || first.equals("reports")) return true;
+        if (first.equals("output") || first.equals("reports") || first.equals("tests")) return true;
         if (Paths.get("resources", "xom-libraries").equals(r.getParent())) return true;
         return last.equals(".DS_Store") || last.equals(".gitignore") || last.equals(".syncEntries");
     }
@@ -2048,16 +2351,46 @@ public class Odm {
     }
 
     /** The managed XOM as Decision Center stores it: a plain zip of the compiled classes (resources/xom-libraries/<xom>.zip). */
-    static byte[] xomLibrary(Path bin) throws IOException {
+    /** XOM library zip: the compiled XOM classes, plus the classes of extraJar (the test reader) when not null. */
+    static byte[] xomLibrary(Path bin, Path extraJar) throws IOException {
         List<Path> files;
         try (Stream<Path> s = Files.walk(bin)) {
             files = s.filter(Files::isRegularFile).filter(p -> !p.getFileName().toString().equals(".DS_Store")).sorted().collect(Collectors.toList());
         }
         ByteArrayOutputStream buf = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(buf)) {
-            for (Path p : files) zipFile(zip, bin.relativize(p).toString().replace(File.separatorChar, '/'), p);
+            Set<String> names = new HashSet<>();
+            for (Path p : files) {
+                String n = bin.relativize(p).toString().replace(File.separatorChar, '/');
+                names.add(n);
+                zipFile(zip, n, p);
+            }
+            if (extraJar != null) {
+                try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(Files.newInputStream(extraJar))) {
+                    for (ZipEntry e; (e = in.getNextEntry()) != null; ) {
+                        if (e.isDirectory() || !e.getName().endsWith(".class") || !names.add(e.getName())) continue;
+                        zip.putNextEntry(new ZipEntry(e.getName()));
+                        in.transferTo(zip);
+                        zip.closeEntry();
+                    }
+                }
+            }
         }
         return buf.toByteArray();
+    }
+
+    /** The skill's test reader jar when the project has .tstx test suites, else null (warns if the jar is missing). */
+    static Path testReaderFor(Path rp) throws IOException {
+        boolean bundled = false;
+        for (Path t : glob(rp.resolve(".validation"), ".tst")) bundled |= read(t).contains("<descriptorFormat>TestDataProvider</descriptorFormat>");
+        if (glob(rp.resolve("tests"), ".tstx").isEmpty() && !bundled) return null;
+        Path jar = skillDir() == null ? null : skillDir().resolve(TEST_READER_JAR);
+        if (jar == null || !Files.exists(jar)) {
+            System.out.println("WARN  TSTX test suites found but the test reader " + TEST_READER_JAR + " is missing from the skill: the test suites will not run");
+            return null;
+        }
+        System.out.println("TSTX test suites found: adding the test reader " + TEST_READER_CLASS + " to the XOM library");
+        return jar;
     }
 
     /** Newest modification time of the *suffix files under dir, recursively (0 if none). */
@@ -2087,6 +2420,14 @@ public class Odm {
             throw new Fail("export: fix the check errors first (or pass --no-check)");
         }
 
+        if (!a.flag("force")) {
+            List<String> blockers = exportBlockers(rp, declared != null ? declared : name);
+            if (!blockers.isEmpty()) {
+                for (String b : blockers) System.out.println("ERROR " + b);
+                throw new Fail("export: Decision Center would reject or mis-run this project; fix it (`odm fix " + rel(rp) + "`) or pass --force");
+            }
+        }
+
         Path src = xomSrc(rp, a.get("xom"));
         if (src == null) throw new Fail("XOM project not found next to " + rp + " (pass --xom <xom-dir>)");
         Path xd = src.getFileName().toString().equals("src") ? src.getParent() : src;
@@ -2109,7 +2450,7 @@ public class Odm {
         Path out = (a.get("out") != null ? Paths.get(a.get("out")) : rp.resolveSibling(name + ".zip")).toAbsolutePath().normalize();
         if (out.startsWith(rp) || out.startsWith(xd)) throw new Fail("--out must be outside the projects it zips: " + out);
         if (out.getParent() != null) Files.createDirectories(out.getParent());
-        byte[] lib = xomLibrary(bin);
+        byte[] lib = xomLibrary(bin, testReaderFor(rp));
         int nRules, nXom = 0;
         Path tmp = out.resolveSibling(out.getFileName() + ".part");
         try (OutputStream fo = Files.newOutputStream(tmp); ZipOutputStream zip = new ZipOutputStream(fo)) {
@@ -2135,6 +2476,11 @@ public class Odm {
                 nXom += zipTree(zip, xd.resolve("src"), xom + "/src", r -> r.getFileName().toString().equals(".DS_Store"));
             }
         }
+        List<String> missing = missingEntries(tmp, name, xom, rp);
+        if (!missing.isEmpty()) {
+            Files.deleteIfExists(tmp);
+            throw new Fail("export: the archive would lack " + String.join(", ", missing) + ": nothing written (run `odm fix " + rel(rp) + "`)");
+        }
         Files.move(tmp, out, StandardCopyOption.REPLACE_EXISTING);
 
         System.out.println("exported " + name + " (" + nRules + " files) + XOM library " + xom + ".zip (" + lib.length + " bytes) + "
@@ -2143,6 +2489,817 @@ public class Odm {
         System.out.println("Decision Center: decisionServicesImport with file=" + out
                 + " (or branchImport to update an existing decision service)");
         return 0;
+    }
+
+    static final Pattern ANY_UUID = Pattern.compile("([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})"); // group 1 = whole UUID, for findAll
+    /** What UUID.randomUUID() (so `odm init`, `odm rule`, Rule Designer) produces: version 4, variant 8-b. */
+    static final Pattern UUID_V4 = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}");
+
+    /** Text files of a rule project that carry model UUIDs or links to them (output/ and binary resources are left out). */
+    static List<Path> uuidFiles(Path rp) throws IOException {
+        Set<String> exts = new HashSet<>(UUID_EXTS);
+        exts.addAll(List.of(".tst", ".tstx"));
+        try (Stream<Path> s = Files.walk(rp)) {
+            return s.filter(Files::isRegularFile).filter(p -> !rp.relativize(p).getName(0).toString().equals("output"))
+                    .filter(p -> exts.contains(ext(p))).sorted().collect(Collectors.toList());
+        }
+    }
+
+    /** UUIDs in the project that were not generated randomly (hand-typed placeholders such as a1b2c3d4-e5f6-7a8b-...). */
+    static Set<String> placeholderUuids(Path rp) throws IOException {
+        Set<String> out = new TreeSet<>();
+        for (Path p : uuidFiles(rp)) {
+            for (String u : findAll(ANY_UUID, read(p))) if (!UUID_V4.matcher(u).matches()) out.add(u.toLowerCase(Locale.ROOT));
+        }
+        return out;
+    }
+
+    /** Replaces every UUID of the project by a fresh random one, the same way in every file, so all links stay valid. */
+    static int renewUuids(Path rp) throws IOException {
+        Map<String, String> fresh = new HashMap<>();
+        for (Path p : uuidFiles(rp)) {
+            String t = read(p);
+            Matcher m = ANY_UUID.matcher(t);
+            StringBuilder sb = new StringBuilder();
+            while (m.find()) {
+                String u = m.group();
+                String n = fresh.computeIfAbsent(u.toLowerCase(Locale.ROOT), k -> newUuid());
+                m.appendReplacement(sb, Matcher.quoteReplacement(u.equals(u.toUpperCase(Locale.ROOT)) ? n.toUpperCase(Locale.ROOT) : n));
+            }
+            m.appendTail(sb);
+            if (!sb.toString().equals(t)) Files.writeString(p, sb.toString(), StandardCharsets.UTF_8);
+        }
+        return fresh.size();
+    }
+
+    /** Problems that make Decision Center reject the project or run it differently from the build: all errors for export. */
+    static List<String> exportBlockers(Path rp, String projectName) throws IOException {
+        List<String> out = new ArrayList<>();
+        Set<String> fake = placeholderUuids(rp);
+        if (!fake.isEmpty()) {
+            out.add(fake.size() + " UUID(s) are not random (e.g. " + fake.iterator().next() + "): another project with the same placeholder"
+                    + " makes Decision Center fail with 'There is already an item for which the property brm.ModelElement.uuid is ...'"
+                    + " (`odm fix " + rel(rp) + " --new-uuids`)");
+        }
+        if (projectName.contains(" ")) {
+            out.add("project name '" + projectName + "' contains spaces: use camelCase (`odm fix " + rel(rp) + " --rename <Name>`)");
+        }
+        for (Path d : glob(rp.resolve("deployment"), ".dep")) {
+            if (read(d).contains("<targets")) out.add(relSlash(d, rp) + ": remove <targets> (no target server in a generated .dep)");
+        }
+        for (Path f : glob(rp.resolve("rules"), ".rfl")) {
+            Matcher m = Pattern.compile("ExecutionMode=\"(?!Fastpath\")([^\"]*)\"").matcher(read(f));
+            Set<String> modes = new TreeSet<>();
+            while (m.find()) modes.add(m.group(1));
+            if (!modes.isEmpty()) out.add(relSlash(f, rp) + ": tasks use " + modes + ", every task must be Fastpath (`odm deps`, then `odm ruleflow` or `odm fix --fastpath`)");
+        }
+        return out;
+    }
+
+    /** Entries Decision Center needs, absent from the archive just written. */
+    static List<String> missingEntries(Path zip, String name, String xom, Path rp) throws IOException {
+        List<String> need = new ArrayList<>(List.of(name + "/.project", name + "/.ruleproject", xom + "/.project", xom + "/.classpath",
+                name + "/resources/xom-libraries/" + xom + ".zip"));
+        for (String ext : List.of(".dep", ".dop")) for (Path p : glob(rp.resolve("deployment"), ext)) need.add(name + "/deployment/" + p.getFileName());
+        List<String> missing = new ArrayList<>();
+        try (ZipFile z = new ZipFile(zip.toFile())) {
+            for (String n : need) if (z.getEntry(n) == null) missing.add(n);
+        }
+        return missing;
+    }
+
+    // ------------------------------------------------------------------------- fix
+
+    /**
+     * Repairs what `odm check`/`odm export` reject in a project that did not come from `odm init`: missing Eclipse .project and
+     * .classpath files, a <targets> element in the .dep, optionally a name with spaces (--rename) and non-Fastpath tasks (--fastpath).
+     * It never touches rules, BOM, vocabulary or XOM sources.
+     */
+    /** Build .properties keys whose value names the rule project (project, output, dep). */
+    static final Pattern PROPS_RENAMED_KEYS = Pattern.compile("(?m)^((?:project|output|dep)\\s*=\\s*)(.*)$");
+
+    /**
+     * Replaces the project name oldName (plain or percent-encoded) by newName in one pass, where it starts a token
+     * ("../../Old", "rules/OldParameters.var", "OldOperation"), not inside a longer name ("MyOld"). One pass matters:
+     * replacing twice turns Old -> OldTwo -> OldTwoTwo when the new name contains the old one.
+     */
+    static String renameIn(String text, String oldName, String newName) {
+        String alt = quote(oldName).equals(oldName) ? Pattern.quote(oldName) : Pattern.quote(quote(oldName)) + "|" + Pattern.quote(oldName);
+        return Pattern.compile("(?<![A-Za-z0-9_])(?:" + alt + ")").matcher(text).replaceAll(Matcher.quoteReplacement(newName));
+    }
+
+    static int cmdFix(Args a) throws IOException {
+        Path rp = Paths.get(a.pos(0)).toAbsolutePath().normalize();
+        if (!Files.exists(rp.resolve(".ruleproject"))) throw new Fail("no .ruleproject in " + rp);
+        String oldName = group(NAME, read(rp.resolve(".ruleproject")), 1);
+        if (oldName == null) throw new Fail(".ruleproject has no <name>");
+        String rename = a.get("rename");
+
+        if (rename != null) {
+            if (!rename.matches("[A-Za-z][A-Za-z0-9]*")) throw new Fail("--rename must be camelCase with no spaces/underscores, got '" + rename + "'");
+            if (!rename.equals(oldName) || !rename.equals(rp.getFileName().toString())) {
+                Path target = rp.resolveSibling(rename);
+                if (!target.equals(rp) && Files.exists(target)) throw new Fail("cannot rename: " + target + " already exists");
+                List<Path> files;
+                final Path root = rp;
+                try (Stream<Path> s = Files.walk(root)) {
+                    files = s.filter(Files::isRegularFile).filter(p -> !root.relativize(p).getName(0).toString().equals("output"))
+                            .filter(p -> List.of(".ruleproject", ".dop", ".dep", ".var", ".bom", ".project").contains(ext(p))).collect(Collectors.toList());
+                }
+                // Names and links inside the files (hrefs carry the name percent-encoded, e.g. "Loan%20Service.dop")
+                for (Path f : files) {
+                    String t = read(f), n = renameIn(t, oldName, rename);
+                    if (!n.equals(t)) { Files.writeString(f, n, StandardCharsets.UTF_8); System.out.println("updated: " + rel(f)); }
+                }
+                // Files named after the project (e.g. "<old>Operation.dop", "<old>Parameters.var", "<old>.dep"), so the links above resolve
+                for (Path f : files) {
+                    String fn = f.getFileName().toString();
+                    if (!fn.contains(oldName) || ext(f).equals(".project") || ext(f).equals(".ruleproject")) continue;
+                    Path to = f.resolveSibling(fn.replace(oldName, rename));
+                    if (Files.exists(to)) throw new Fail("cannot rename " + rel(f) + ": " + rel(to) + " already exists");
+                    Files.move(f, to);
+                    System.out.println("renamed: " + rel(f) + " -> " + to.getFileName());
+                }
+                if (!target.equals(rp)) { Files.move(rp, target); System.out.println("renamed: " + rel(rp) + " -> " + rel(target)); }
+                rp = target;
+                // build .properties files next to the project that name it (the dep key follows the .dep <name>, renamed above)
+                for (Path pf : glob(rp.getParent(), ".properties")) {
+                    String t = read(pf);
+                    Matcher pm = PROPS_RENAMED_KEYS.matcher(t);
+                    StringBuilder sb = new StringBuilder();
+                    while (pm.find()) pm.appendReplacement(sb, Matcher.quoteReplacement(pm.group(1) + renameIn(pm.group(2), oldName, rename)));
+                    pm.appendTail(sb);
+                    String n = sb.toString();
+                    if (!n.equals(t)) { Files.writeString(pf, n, StandardCharsets.UTF_8); System.out.println("updated: " + rel(pf)); }
+                }
+            }
+        }
+
+        String name = group(NAME, read(rp.resolve(".ruleproject")), 1);
+        String xom = xomName(rp);
+        write(rp.resolve(".project"), eclipseProject(name, "ilog.rules.studio.model.ruleBuilder",
+                List.of("ilog.rules.studio.model.decisionProject", "ilog.rules.studio.model.operationProject",
+                        "ilog.rules.studio.model.ruleNature"), xom == null ? List.of() : List.of(xom)),
+                Files.isRegularFile(rp.resolve(".project")) && !name.equals(group(NAME, read(rp.resolve(".project")), 1)));
+        if (xom != null && Files.isDirectory(rp.resolveSibling(xom))) {
+            Path xd = rp.resolveSibling(xom);
+            write(xd.resolve(".project"), eclipseProject(xom, "org.eclipse.jdt.core.javabuilder", List.of("org.eclipse.jdt.core.javanature"), List.of()),
+                    Files.isRegularFile(xd.resolve(".project")) && !xom.equals(group(NAME, read(xd.resolve(".project")), 1)));
+            boolean jackson = Files.isDirectory(xd.resolve("lib")) && glob(xd.resolve("lib"), ".jar").stream().anyMatch(j -> j.getFileName().toString().startsWith("jackson-"));
+            write(xd.resolve(".classpath"), xomClasspath(jackson), false);
+        } else {
+            System.out.println("WARN  XOM project " + xom + " not found next to the rule project: its .project/.classpath were not checked");
+        }
+
+        for (Path d : glob(rp.resolve("deployment"), ".dep")) {
+            String t = read(d), n = t.replaceAll("[ \\t]*<targets\\b[^>]*/>[ \\t]*\\R?", "").replaceAll("(?s)[ \\t]*<targets\\b[^>]*>.*?</targets>[ \\t]*\\R?", "");
+            if (!n.equals(t)) { Files.writeString(d, n, StandardCharsets.UTF_8); System.out.println("removed <targets> from " + rel(d)); }
+        }
+        if (a.flag("new-uuids")) {
+            System.out.println("renewed " + renewUuids(rp) + " UUIDs in " + rel(rp) + " (a decision service imported before keeps its old UUIDs: import this one as a new service)");
+        }
+        if (a.flag("fastpath")) {
+            for (Path f : glob(rp.resolve("rules"), ".rfl")) {
+                String t = read(f), n = t.replaceAll("ExecutionMode=\"(?!Fastpath\")[^\"]*\"", "ExecutionMode=\"Fastpath\"");
+                if (!n.equals(t)) { Files.writeString(f, n, StandardCharsets.UTF_8); System.out.println("set Fastpath in " + rel(f)); }
+            }
+        }
+        System.out.println("fix done: now run `odm xom`, `odm check " + rel(rp) + "` and `odm build`");
+        return 0;
+    }
+
+    // ------------------------------------------------------------------------- test
+
+    /** Test reader shipped with the skill; `odm export` adds it to the managed XOM library. */
+    static final String TEST_READER_CLASS = "odm.toolkit.testing.JsonScenarioReader";
+    static final Path TEST_READER_JAR = Paths.get("assets", "test-reader", "odm-json-reader.jar");
+    /** Operators the Decision Runner evaluates for a <predicate>. */
+    // The names of Decision Center's com.ibm.rules.cdi.testing.OperatorKind: any other name fails the whole suite in Decision Center
+    // ("No enum constant ... OperatorKind.X"). The IsBetween* operators take two values and are not supported here.
+    static final List<String> TEST_OPERATORS = List.of("Equals", "DoesNotEqual", "IsGreaterThan", "IsGreaterThanOrEquals",
+            "IsLessThan", "IsLessThanOrEquals", "EqualsUnordered", "EqualsOrdered", "Contains", "DoesNotContain");
+    /** Common misspellings, rewritten to the Decision Center name. */
+    static final Map<String, String> TEST_OPERATOR_ALIASES = Map.of("NotEquals", "DoesNotEqual", "NotContains", "DoesNotContain");
+
+    /**
+     * Generates a Decision Center test suite (.tstx, a scenarioSuiteFormat descriptor) from a JSON file of test cases.
+     *
+     * The .tstx holds no scenarios itself (the format has no element for them): it declares
+     *   - one stringProperty "testCases" carrying the test cases as JSON,
+     *   - a JSR 352 job whose reader is odm.toolkit.testing.JsonScenarioReader (shipped in the XOM by `odm export`),
+     *   - one <predicate> per (operand, operator) checked; the reader sends the expected value of each one.
+     *
+     * JSON input: [ { "name": "...", "input": { "<var>": {...} },
+     *                 "checks": [ {"expression": "the X of the Y" | "y.x", "value": ..., "operator": "Equals"} ] } ]
+     */
+    static int cmdTest(Args a) throws IOException {
+        Path rp = Paths.get(a.pos(0)).toAbsolutePath().normalize();
+        if (!Files.exists(rp.resolve(".ruleproject"))) throw new Fail("no .ruleproject in " + rp);
+        String suiteName = a.pos(1);
+        String locale = a.get("locale");
+
+        Map<String, String[]> vars = testVariables(rp);   // name -> {type, verbalization}
+        if (vars.isEmpty()) throw new Fail("no ruleset variables in " + rel(rp.resolve("rules")) + "/*.var");
+        Map<String, String> attrTypes = bomAttributeTypes(rp);   // Class.attr -> type
+        Map<String, String> navLabels = vocNavigationLabels(rp); // Class|label -> attr
+
+        Path casesFile = Paths.get(a.get("cases")).toAbsolutePath().normalize();
+        if (!Files.exists(casesFile)) throw new Fail("test cases file not found: " + casesFile);
+        List<Map<String, Object>> cases = parseJsonArray(read(casesFile));
+        if (cases.isEmpty()) throw new Fail("test cases file contains no test cases: " + casesFile);
+
+        // predicate id -> operand, in first-seen order
+        Map<String, String> predicates = new LinkedHashMap<>();
+        List<String> scenarios = new ArrayList<>();
+        List<String> errs = new ArrayList<>();
+        int n = 0;
+        for (Map<String, Object> tc : cases) {
+            n++;
+            String name = strField(tc, "name", "Test case " + n);
+            Object inputObj = tc.get("input");
+            if (!(inputObj instanceof Map)) { errs.add(name + ": \"input\" must be an object { \"<variable>\": {...} }"); continue; }
+            @SuppressWarnings("unchecked") Map<String, Object> input = (Map<String, Object>) inputObj;
+            for (String v : input.keySet()) {
+                if (!vars.containsKey(v)) errs.add(name + ": input '" + v + "' is not a ruleset variable (known: " + String.join(", ", vars.keySet()) + ")");
+            }
+            Map<String, Object> expected = new LinkedHashMap<>();
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> checks = (List<Map<String, Object>>) tc.getOrDefault("checks", List.of());
+            for (Map<String, Object> chk : checks) {
+                String expr = strField(chk, "expression", null);
+                if (expr == null || !chk.containsKey("value")) { errs.add(name + ": each check needs \"expression\" and \"value\""); continue; }
+                String op = strField(chk, "operator", "Equals");
+                if (TEST_OPERATOR_ALIASES.containsKey(op)) {
+                    System.out.println("WARN  " + name + ": operator '" + op + "' is not a Decision Center operator, written as '" + TEST_OPERATOR_ALIASES.get(op) + "'");
+                    op = TEST_OPERATOR_ALIASES.get(op);
+                }
+                if (!TEST_OPERATORS.contains(op)) { errs.add(name + ": unknown operator '" + op + "' (use one of " + String.join(", ", TEST_OPERATORS) + ")"); continue; }
+                String operand;
+                try {
+                    operand = testOperand(expr, vars, attrTypes, navLabels);
+                } catch (Fail f) {
+                    errs.add(name + ": " + f.getMessage());
+                    continue;
+                }
+                String id = operand + " " + op;
+                predicates.putIfAbsent(id, operand);
+                expected.put(id, chk.get("value"));
+            }
+            if (checks.isEmpty()) System.out.println("WARN  " + name + ": no checks, the scenario runs but tests nothing");
+            Map<String, Object> sc = new LinkedHashMap<>();
+            sc.put("name", name);
+            if (tc.get("description") instanceof String) sc.put("description", tc.get("description"));
+            sc.put("inputs", input);
+            sc.put("expected", expected);
+            scenarios.add(toJsonValue(sc));
+        }
+        if (!errs.isEmpty()) {
+            for (String e : errs) System.out.println("ERROR " + e);
+            throw new Fail(errs.size() + " error(s) in " + rel(casesFile) + ": nothing written");
+        }
+
+        Map<String, Object> types = new LinkedHashMap<>();
+        for (Map.Entry<String, String[]> v : vars.entrySet()) types.put(v.getKey(), v.getValue()[0]);
+        String json = "{\"variables\":" + toJsonValue(types) + ",\"tests\":" + toJsonValue(new LinkedHashMap<String, Object>(predicates))
+                + ",\"scenarios\":[\n" + String.join(",\n", scenarios) + "\n]}";
+
+        StringBuilder x = new StringBuilder();
+        x.append(XML);
+        x.append("<scenarioSuiteFormat xmlns=\"http://schemas.ibm.com/rules/cdi/format\"")
+         .append(" xmlns:jsl=\"http://xmlns.jcp.org/xml/ns/javaee\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"")
+         .append(" version=\"1.0\" name=\"").append(escapeAttr(suiteName)).append("\" displayName=\"").append(escapeAttr(suiteName))
+         .append("\" locale=\"").append(escapeAttr(locale.replace('_', '-'))).append("\">\n");
+        x.append("  <properties>\n");
+        x.append("    <property xsi:type=\"stringProperty\" name=\"testCases\" displayName=\"Test cases (JSON)\">\n");
+        x.append("      <value>").append(escapeXml(json)).append("</value>\n");
+        x.append("    </property>\n");
+        x.append("  </properties>\n");
+        x.append("  <jobDescriptor>\n");
+        x.append("    <jsl:job id=\"simulation1\" version=\"1.0\" xmlns=\"http://xmlns.jcp.org/xml/ns/javaee\">\n");
+        x.append("      <jsl:properties>\n");
+        for (String p : List.of("execution.ruleset.path", "execution.ruleapp.undeploy", "execution.flow.task", "execution.user.data")) {
+            x.append("        <jsl:property name=\"").append(p).append("\" value=\"#{jobParameters['").append(p).append("']}\"/>\n");
+        }
+        x.append("        <jsl:property name=\"execution.estimated.scenario.count\" value=\"").append(scenarios.size()).append("\"/>\n");
+        x.append("        <jsl:property name=\"execution.scenario.persistence.policy\" value=\"All\"/>\n");
+        x.append("      </jsl:properties>\n");
+        x.append("      <jsl:listeners>\n");
+        x.append("        <jsl:listener ref=\"com.ibm.rules.cdi.runtime.batch.listeners.JobListener\"/>\n");
+        x.append("      </jsl:listeners>\n");
+        x.append("      <jsl:step id=\"execution1\">\n");
+        x.append("        <jsl:listeners>\n");
+        x.append("          <jsl:listener ref=\"com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener\"/>\n");
+        x.append("          <jsl:listener ref=\"com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener\"/>\n");
+        x.append("        </jsl:listeners>\n");
+        x.append("        <jsl:chunk item-count=\"100\">\n");
+        x.append("          <jsl:reader ref=\"").append(TEST_READER_CLASS).append("\">\n");
+        x.append("            <jsl:properties>\n");
+        x.append("              <jsl:property name=\"testCases\" value=\"#{jobParameters['testCases']}\"/>\n");
+        x.append("            </jsl:properties>\n");
+        x.append("          </jsl:reader>\n");
+        x.append("          <jsl:processor ref=\"com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor\"/>\n");
+        x.append("          <jsl:writer ref=\"com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter\"/>\n");
+        x.append("        </jsl:chunk>\n");
+        x.append("      </jsl:step>\n");
+        x.append("    </jsl:job>\n");
+        x.append("  </jobDescriptor>\n");
+        if (!predicates.isEmpty()) {
+            x.append("  <predicates>\n");
+            for (Map.Entry<String, String> p : predicates.entrySet()) {
+                String op = p.getKey().substring(p.getValue().length() + 1);
+                x.append("    <predicate id=\"").append(escapeAttr(p.getKey())).append("\" name=\"").append(escapeAttr(p.getKey()))
+                 .append("\" operand=\"").append(escapeAttr(p.getValue())).append("\" operator=\"").append(op).append("\"/>\n");
+            }
+            x.append("  </predicates>\n");
+        }
+        x.append("</scenarioSuiteFormat>\n");
+
+        Path out = rp.resolve("tests").resolve(suiteName + ".tstx");
+        Path tst = rp.resolve(".validation").resolve(suiteName + ".tst");
+        boolean force = a.flag("force");
+        if (!force && (Files.exists(out) || Files.exists(tst))) throw new Fail(rel(Files.exists(out) ? out : tst) + " exists: pass --force to overwrite");
+        // Keep the suite UUID across regenerations so a branch import updates the same test suite.
+        String suiteUuid = Files.exists(tst) ? group(UUID_TAG, read(tst), 1) : null;
+        String dopUuid = testOperationUuid(rp, a.get("operation"));
+        write(out, x.toString(), true);
+        write(tst, testSuiteXml(suiteName, suiteUuid != null ? suiteUuid : newUuid(), dopUuid, out.getFileName().toString(), x.toString()), true);
+        ensureValidationFolder(rp);
+        System.out.println("generated " + scenarios.size() + " scenario(s), " + predicates.size() + " test(s): " + String.join(", ", predicates.keySet()));
+        Path reader = skillDir() == null ? null : skillDir().resolve(TEST_READER_JAR);
+        if (reader == null || !Files.exists(reader)) System.out.println("WARN  test reader " + TEST_READER_JAR + " not found in the skill: `odm export` cannot ship it");
+        System.out.println("next: `odm export " + rel(rp) + "` (bundles the test suite and the test reader), then import the ZIP:"
+                + " the suite appears in the Tests tab of the decision service");
+        return 0;
+    }
+
+    /** UUID of the operation the suite runs against: --operation (a .dop stem), else the only/first .dop in deployment/. */
+    static String testOperationUuid(Path rp, String opName) throws IOException {
+        Path dop;
+        if (opName != null) {
+            dop = rp.resolve("deployment").resolve(opName.endsWith(".dop") ? opName : opName + ".dop");
+            if (!Files.exists(dop)) throw new Fail("operation file not found: " + rel(dop));
+        } else {
+            List<Path> dops = glob(rp.resolve("deployment"), ".dop");
+            if (dops.isEmpty()) throw new Fail("no .dop in " + rel(rp.resolve("deployment")) + ": pass --operation");
+            dop = dops.get(0);
+            if (dops.size() > 1) System.out.println("note: several .dop files, using " + dop.getFileName() + " (--operation to choose)");
+        }
+        String uuid = group(UUID_TAG, read(dop), 1);
+        if (uuid == null) throw new Fail(rel(dop) + " has no <uuid>");
+        return uuid;
+    }
+
+    /**
+     * The .validation/*.tst Decision Center stores for a "Test Data Provider" suite (same shape as a Decision Center export):
+     * descriptorXml and testCaseValue are GZIP-compressed, hex-encoded; testCaseValue is the .tstx itself.
+     */
+    static String testSuiteXml(String name, String uuid, String dopUuid, String tstxName, String tstx) throws IOException {
+        String descriptor = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+                + "<!DOCTYPE properties SYSTEM \"http://java.sun.com/dtd/properties.dtd\">\n"
+                + "<properties>\n"
+                + "<entry key=\"testable.execution.details\">INFO_NUM_RULES_FIRED</entry>\n"
+                + "<entry key=\"format.properties\"></entry>\n"
+                + "<entry key=\"format.name\">TestDataProvider</entry>\n"
+                + "<entry key=\"number.of.digits.right.to.the.decimal.point.for.comparisons\">2</entry>\n"
+                + "<entry key=\"version\">jrules-7.0.0</entry>\n"
+                + "</properties>\n";
+        return XML
+                + "<com.ibm.rules.studio.model.validation:TestSuite xmi:version=\"2.0\" xmlns:xmi=\"http://www.omg.org/XMI\""
+                + " xmlns:com.ibm.rules.studio.model.validation=\"http://com.ibm.rules.studio/model/validation.ecore\">\n"
+                + "  <name>" + escapeXml(name) + "</name>\n"
+                + "  <uuid>" + uuid + "</uuid>\n"
+                + "  <operationId>" + dopUuid + "</operationId>\n"
+                + "  <reportName>Report</reportName>\n"
+                + "  <serverName>Test and Simulation Execution</serverName>\n"
+                + "  <descriptorFormat>TestDataProvider</descriptorFormat>\n"
+                + "  <testCaseKey>" + escapeXml(tstxName) + "</testCaseKey>\n"
+                + "  <descriptorXml>" + gzipHex(descriptor) + "</descriptorXml>\n"
+                + "  <testCaseValue>" + gzipHex(tstx) + "</testCaseValue>\n"
+                + "</com.ibm.rules.studio.model.validation:TestSuite>\n";
+    }
+
+    /** GZIP-compressed UTF-8 bytes of content, as uppercase hex (EMF EByteArray). */
+    static String gzipHex(String content) throws IOException {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        try (java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(buf)) {
+            gz.write(content.getBytes(StandardCharsets.UTF_8));
+        }
+        return java.util.HexFormat.of().withUpperCase().formatHex(buf.toByteArray());
+    }
+
+    /** Declares the .validation folder in .ruleproject (Decision Center ignores test suites otherwise). */
+    static void ensureValidationFolder(Path rp) throws IOException {
+        Path f = rp.resolve(".ruleproject");
+        String text = read(f);
+        if (text.contains("ValidationFolder")) return;
+        String closing = "</ilog.rules.studio.model.base:RuleProject>";
+        if (!text.contains(closing)) {
+            System.out.println("WARN  .ruleproject: add a ValidationFolder for .validation by hand (unexpected format)");
+            return;
+        }
+        String updated = text.replace(closing, "  <modelFolders xsi:type=\"com.ibm.rules.studio.model.validation:ValidationFolder\">\n"
+                + "    <name>.validation</name>\n  </modelFolders>\n" + closing);
+        if (!updated.contains("xmlns:com.ibm.rules.studio.model.validation=")) {
+            updated = updated.replaceFirst("xmlns:xmi=\"http://www.omg.org/XMI\"",
+                    "xmlns:xmi=\"http://www.omg.org/XMI\"\n    xmlns:com.ibm.rules.studio.model.validation=\"http://com.ibm.rules.studio/model/validation.ecore\"");
+        }
+        Files.writeString(f, updated, StandardCharsets.UTF_8);
+        System.out.println("updated .ruleproject: added the .validation folder");
+    }
+
+    static final Path TEST_RUNNER_JAR = Paths.get("assets", "test-runner", "odm-test-runner.jar");
+
+    /**
+     * Runs the project's tests/*.tstx locally on the Decision Engine inside rules-compiler.jar (no Decision Center, no RES).
+     * Uses the RuleApp of the last `odm build`; refuses one older than the rule project or the XOM.
+     */
+    static int cmdRunTests(Args a) throws IOException {
+        Path props = Paths.get(a.pos(0)).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(props)) throw new Fail("config not found: " + props);
+        Path pdir = props.getParent();
+        java.util.Properties cfg = new java.util.Properties();
+        try (InputStream in = Files.newInputStream(props)) {
+            cfg.load(in);
+        }
+        Path rp = pdir.resolve(cfg.getProperty("project", "").trim()).normalize();
+        if (!Files.exists(rp.resolve(".ruleproject"))) throw new Fail("no .ruleproject in " + rp + " (key 'project' of " + rel(props) + ")");
+
+        List<Path> suites;
+        if (a.get("suite") != null) {
+            Path one = rp.resolve("tests").resolve(a.get("suite").endsWith(".tstx") ? a.get("suite") : a.get("suite") + ".tstx");
+            if (!Files.exists(one)) throw new Fail("suite not found: " + rel(one));
+            suites = List.of(one);
+        } else {
+            suites = glob(rp.resolve("tests"), ".tstx");
+            if (suites.isEmpty()) throw new Fail("no " + rel(rp.resolve("tests")) + "/*.tstx: create one with `odm test`");
+        }
+
+        Path ruleapp = ruleappJar(pdir, cfg);
+        if (ruleapp == null || !Files.isRegularFile(ruleapp)) throw new Fail("no RuleApp: run `odm build " + rel(props) + "` first");
+        long built = Files.getLastModifiedTime(ruleapp).toMillis();
+        List<Path> xomJars = new ArrayList<>();
+        long newestSource = 0;
+        for (String d : List.of("rules", "bom", "deployment")) {
+            for (String ext : List.of(".brl", ".dta", ".rfl", ".var", ".bom", ".b2xa", ".voc", ".dop", ".dep")) newestSource = Math.max(newestSource, newest(rp.resolve(d), ext));
+        }
+        for (String cp : cfg.getProperty("xom-classpath", "").split(",")) {
+            if (cp.isBlank()) continue;
+            Path j = pdir.resolve(cp.trim()).normalize();
+            if (!Files.isRegularFile(j)) throw new Fail("XOM jar not found: " + rel(j) + ": run `odm xom` first");
+            xomJars.add(j);
+            newestSource = Math.max(newestSource, Files.getLastModifiedTime(j).toMillis());
+            xomJars.addAll(glob(j.getParent().resolve("lib"), ".jar"));
+        }
+        if (newestSource > built) throw new Fail(rel(ruleapp) + " is older than the rule project or the XOM: run `odm build " + rel(props) + "` first");
+
+        Path runner = skillDir() == null ? null : skillDir().resolve(TEST_RUNNER_JAR);
+        if (runner == null || !Files.exists(runner)) throw new Fail("test runner " + TEST_RUNNER_JAR + " missing from the skill");
+
+        // Engine: the Decision Runner runtime Decision Center tests run on when it is installed, else the rules compiler's.
+        String engineOpt = a.get("engine") == null ? "auto" : a.get("engine");
+        if (!List.of("auto", "decision-runner", "rules-compiler").contains(engineOpt)) {
+            throw new Fail("--engine '" + engineOpt + "': use auto, decision-runner or rules-compiler");
+        }
+        List<String> triedDr = new ArrayList<>();
+        Path drDir = engineOpt.equals("rules-compiler") ? null : findDecisionRunner(a, pdir, triedDr);
+        if (drDir == null && engineOpt.equals("decision-runner")) throw new Fail(decisionRunnerHelp(pdir, triedDr));
+        Path compiler = drDir == null ? compilerJar(a, pdir) : null;
+        OdmRelease r = odmRelease(drDir != null ? decisionRunnerEngine(drDir) : compiler);
+        Path home = findJdk(r.jdk(), r.version());
+
+        // The RuleApp holds one ruleset.dsar per ruleset; the executable engine is the jar inside it.
+        Path tmp = Files.createTempDirectory("odm-run-tests");
+        int rc;
+        try {
+            Map<String, Path> engines = new LinkedHashMap<>();
+            try (JarFile jf = new JarFile(ruleapp.toFile())) {
+                for (JarEntry e : java.util.Collections.list(jf.entries())) {
+                    if (!e.getName().endsWith("/ruleset.dsar")) continue;
+                    String path = e.getName().substring(0, e.getName().length() - "/ruleset.dsar".length());
+                    Path engine = tmp.resolve("engine" + engines.size() + ".jar");
+                    try (java.util.zip.ZipInputStream z = new java.util.zip.ZipInputStream(jf.getInputStream(e))) {
+                        for (ZipEntry ze; (ze = z.getNextEntry()) != null; ) {
+                            if (ze.getName().equals("RULES_ENGINE/default/jar/ruleset.jar")) Files.copy(z, engine);
+                        }
+                    }
+                    if (Files.exists(engine)) engines.put(path, engine);
+                }
+            }
+            if (engines.isEmpty()) throw new Fail(rel(ruleapp) + " has no Decision Engine ruleset (classic rule engine rulesets can't run locally)");
+            Map.Entry<String, Path> chosen = null;
+            String want = a.get("ruleset");
+            for (Map.Entry<String, Path> e : engines.entrySet()) {
+                if (want == null ? chosen == null : e.getKey().contains("/" + want + "/")) chosen = e;
+            }
+            if (chosen == null) throw new Fail("no ruleset '" + want + "' in " + rel(ruleapp) + " (have: " + String.join(", ", engines.keySet()) + ")");
+            if (want == null && engines.size() > 1) System.out.println("note: several rulesets, using " + chosen.getKey() + " (--ruleset <name> to choose)");
+
+            Path report = a.get("html") != null ? Paths.get(a.get("html")).toAbsolutePath().normalize()
+                    : pdir.resolve(cfg.getProperty("output", rp.resolve("output").toString()).trim()).resolve("test-report.html").normalize();
+            String title = "--title=" + rp.getFileName() + " — test report";
+            List<String> cp = new ArrayList<>();
+            List<String> cmd = new ArrayList<>();
+            Path workDir = pdir;
+            if (drDir != null) {
+                System.out.println("ruleset /" + chosen.getKey() + " from " + rel(ruleapp) + ", Decision Runner runtime ODM " + r.version()
+                        + " (" + rel(drDir) + ", as Decision Center tests), Java " + r.jdk());
+                List<String> tried = new ArrayList<>();
+                Path builder = findCompilerJar(a, pdir, tried);
+                if (builder != null && !odmRelease(builder).version().equals(r.version())) {
+                    System.out.println("WARN  built with rules compiler ODM " + odmRelease(builder).version() + ", tested on ODM " + r.version()
+                            + ": run `odm compiler --force` then `odm build` to match Decision Center");
+                }
+                for (Path j : glob(drDir, ".jar")) cp.add(j.toString()); // first: its Jackson wins over the XOM's lib/
+                cp.add(runner.toString());
+                cp.add(skillDir().resolve(TEST_READER_JAR).toString());
+                for (Path j : xomJars) cp.add(j.toString());
+                cmd.addAll(List.of(javaBin(home).toString(), "-cp", String.join(File.pathSeparator, cp),
+                        "odm.toolkit.testing.J2seTestRunner", "--html=" + report, title, ruleapp.toString(), chosen.getKey()));
+                // the embedded XU keeps a file repository under ./target: run it in the scratch directory
+                workDir = Files.createDirectories(tmp.resolve("xu"));
+            } else {
+                if (engineOpt.equals("auto")) {
+                    System.out.println("note: no Decision Runner runtime, running on the rules compiler's engine;"
+                            + " `odm decision-runner` installs the runtime Decision Center tests run on");
+                }
+                System.out.println("ruleset /" + chosen.getKey() + " from " + rel(ruleapp) + ", rules compiler engine ODM " + r.version() + ", Java " + r.jdk());
+                cp.addAll(List.of(compiler.toString(), runner.toString()));
+                for (Path j : xomJars) cp.add(j.toString());
+                cmd.addAll(List.of(javaBin(home).toString(), "-cp", String.join(File.pathSeparator, cp),
+                        "odm.toolkit.testing.LocalTestRunner", "--html=" + report, title, chosen.getValue().toString()));
+            }
+            for (Path s : suites) cmd.add(s.toString());
+            Process p = new ProcessBuilder(cmd).directory(workDir.toFile()).redirectErrorStream(true).start();
+            p.getOutputStream().close();
+            try (InputStream in = p.getInputStream()) {
+                in.transferTo(System.out);
+            }
+            try {
+                rc = p.waitFor();
+            } catch (InterruptedException e) {
+                p.destroy();
+                Thread.currentThread().interrupt();
+                throw new Fail("interrupted while running the tests");
+            }
+        } finally {
+            deleteTree(tmp);
+        }
+        return rc;
+    }
+
+    /** Ruleset variables from rules/*.var: name -> {type, verbalization}. */
+    static Map<String, String[]> testVariables(Path rp) throws IOException {
+        Map<String, String[]> vars = new LinkedHashMap<>();
+        Pattern tag = Pattern.compile("<variables\\b([^>]*)>");
+        for (Path p : glob(rp.resolve("rules"), ".var")) {
+            Matcher m = tag.matcher(read(p));
+            while (m.find()) {
+                String at = m.group(1);
+                String name = group(Pattern.compile("\\bname=\"([^\"]+)\""), at, 1);
+                String type = group(Pattern.compile("\\btype=\"([^\"]+)\""), at, 1);
+                String verb = group(Pattern.compile("\\bverbalization=\"([^\"]*)\""), at, 1);
+                if (name != null && type != null) vars.put(name, new String[] { type, verb });
+            }
+        }
+        return vars;
+    }
+
+    /** BOM attributes: "pkg.Class.attr" -> declared type (as written in the .bom). */
+    static Map<String, String> bomAttributeTypes(Path rp) throws IOException {
+        Map<String, String> types = new HashMap<>();
+        Pattern attr = Pattern.compile("^\\s*public\\s+(?:static\\s+)?(?:final\\s+)?(?:readonly\\s+)?([\\w.<>\\[\\]]+)\\s+(\\w+)\\s*(?:;|\\s+domain\\b|\\s+property\\b)");
+        for (Path p : glob(rp.resolve("bom"), ".bom")) {
+            String pkg = "", cls = null;
+            for (String line : read(p).split("\\R")) {
+                Matcher m;
+                if ((m = Pattern.compile("^\\s*package\\s+([\\w.]+)\\s*;").matcher(line)).find()) pkg = m.group(1) + ".";
+                else if ((m = Pattern.compile("\\bclass\\s+(\\w+)").matcher(line)).find()) cls = pkg + m.group(1);
+                else if (cls != null && !line.contains("(") && (m = attr.matcher(line)).find()) {
+                    String t = m.group(1);
+                    types.put(cls + "." + m.group(2), t.contains(".") ? t : (Character.isUpperCase(t.charAt(0)) ? pkg + t : t));
+                }
+            }
+        }
+        return types;
+    }
+
+    /** .voc navigation phrases "{label} of {this}": "pkg.Class|label" -> attribute. */
+    static Map<String, String> vocNavigationLabels(Path rp) throws IOException {
+        Map<String, String> labels = new HashMap<>();
+        Pattern nav = Pattern.compile("^([\\w.]+)\\.(\\w+)#phrase\\.navigation\\s*=\\s*\\{([^}]+)\\}\\s+of\\s+\\{this\\}\\s*$");
+        for (Path p : glob(rp.resolve("bom"), ".voc")) {
+            for (String line : read(p).split("\\R")) {
+                Matcher m = nav.matcher(line.strip());
+                if (m.find()) labels.put(m.group(1) + "|" + m.group(3).strip().toLowerCase(Locale.ROOT), m.group(2));
+            }
+        }
+        return labels;
+    }
+
+    /**
+     * Operand of a check, as the Decision Runner expects it: a path from a ruleset variable ("transaction.riskScore.totalScore").
+     * Accepts that path directly, or a vocabulary navigation ("the total score of the risk score of the transaction").
+     */
+    static String testOperand(String expr, Map<String, String[]> vars, Map<String, String> attrTypes, Map<String, String> navLabels) {
+        String e = expr.strip().replaceAll("\\s+", " ");
+        if (e.matches("[A-Za-z_]\\w*(\\.[A-Za-z_]\\w*)*")) {
+            String var = e.split("\\.")[0];
+            if (!vars.containsKey(var)) throw new Fail("check '" + expr + "': '" + var + "' is not a ruleset variable");
+            return e;
+        }
+        String[] r = navigate(e, vars, attrTypes, navLabels);
+        if (r == null) throw new Fail("check '" + expr + "': cannot map it to a ruleset variable path through the vocabulary;"
+                + " write the path instead (e.g. " + vars.keySet().iterator().next() + ".someAttribute)");
+        return r[0];
+    }
+
+    /** Resolves "the <label> of <expr>" recursively: returns {path, type} or null. */
+    static String[] navigate(String e, Map<String, String[]> vars, Map<String, String> attrTypes, Map<String, String> navLabels) {
+        for (Map.Entry<String, String[]> v : vars.entrySet()) {
+            String verb = v.getValue()[1] != null && !v.getValue()[1].isBlank() ? v.getValue()[1] : "the " + v.getKey();
+            if (e.equalsIgnoreCase(verb) || e.equalsIgnoreCase(v.getKey())) return new String[] { v.getKey(), v.getValue()[0] };
+        }
+        String low = e.toLowerCase(Locale.ROOT);
+        if (!low.startsWith("the ")) return null;
+        for (int i = low.indexOf(" of "); i >= 0; i = low.indexOf(" of ", i + 1)) {
+            String label = low.substring(4, i).strip();
+            String[] owner = navigate(e.substring(i + 4).strip(), vars, attrTypes, navLabels);
+            if (owner == null) continue;
+            String attr = navLabels.get(owner[1] + "|" + label);
+            if (attr == null) continue;
+            return new String[] { owner[0] + "." + attr, attrTypes.getOrDefault(owner[1] + "." + attr, "") };
+        }
+        return null;
+    }
+
+    static String escapeXml(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    static String escapeAttr(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace("\"", "&quot;");
+    }
+
+    static String strField(Map<String, Object> m, String key, String def) {
+        Object v = m.get(key);
+        return v instanceof String ? (String) v : def;
+    }
+
+    static String jsonString(String s) {
+        StringBuilder b = new StringBuilder("\"");
+        for (char c : s.toCharArray()) {
+            switch (c) {
+                case '"': b.append("\\\""); break;
+                case '\\': b.append("\\\\"); break;
+                case '\n': b.append("\\n"); break;
+                case '\r': b.append("\\r"); break;
+                case '\t': b.append("\\t"); break;
+                default:
+                    if (c < 0x20) b.append(String.format("\\u%04x", (int) c));
+                    else b.append(c);
+            }
+        }
+        return b.append('"').toString();
+    }
+
+    /** Serializes an already-parsed JSON value back to compact JSON string (for CDATA embedding). */
+    static String toJsonValue(Object v) {
+        if (v == null) return "null";
+        if (v instanceof String) return jsonString((String) v);
+        if (v instanceof Boolean || v instanceof Number) return v.toString();
+        if (v instanceof List) {
+            @SuppressWarnings("unchecked") List<Object> l = (List<Object>) v;
+            return "[" + l.stream().map(Odm::toJsonValue).collect(Collectors.joining(",")) + "]";
+        }
+        if (v instanceof Map) {
+            @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) v;
+            StringBuilder b = new StringBuilder("{");
+            boolean first = true;
+            for (Map.Entry<String, Object> e : m.entrySet()) {
+                if (!first) b.append(",");
+                first = false;
+                b.append(jsonString(e.getKey())).append(":").append(toJsonValue(e.getValue()));
+            }
+            b.append("}");
+            return b.toString();
+        }
+        return v.toString();
+    }
+
+    /**
+     * Minimal JSON array parser. Only handles the flat structure produced by the agent:
+     * top-level array of objects, field values are strings, numbers, booleans, null, objects, or string arrays.
+     * No streaming: for test-suite files (typically < 500 KB) this is fast enough.
+     */
+    @SuppressWarnings("unchecked")
+    static List<Map<String, Object>> parseJsonArray(String json) {
+        json = json.strip();
+        if (!json.startsWith("[")) throw new Fail("test cases JSON must be an array (starts with '[')");
+        return (List<Map<String, Object>>) parseValue(new int[]{0}, json);
+    }
+
+    static Object parseValue(int[] pos, String s) {
+        skipWs(pos, s);
+        if (pos[0] >= s.length()) throw new Fail("unexpected end of JSON at position " + pos[0]);
+        char c = s.charAt(pos[0]);
+        if (c == '"') return parseString(pos, s);
+        if (c == '{') return parseObject(pos, s);
+        if (c == '[') return parseArray(pos, s);
+        if (c == 't') { expectLiteral(pos, s, "true"); return Boolean.TRUE; }
+        if (c == 'f') { expectLiteral(pos, s, "false"); return Boolean.FALSE; }
+        if (c == 'n') { expectLiteral(pos, s, "null"); return null; }
+        if (c == '-' || Character.isDigit(c)) return parseNumber(pos, s);
+        throw new Fail("unexpected character '" + c + "' at position " + pos[0]);
+    }
+
+    static void skipWs(int[] pos, String s) {
+        while (pos[0] < s.length() && Character.isWhitespace(s.charAt(pos[0]))) pos[0]++;
+    }
+
+    static void expectLiteral(int[] pos, String s, String lit) {
+        if (!s.startsWith(lit, pos[0])) throw new Fail("expected '" + lit + "' at position " + pos[0]);
+        pos[0] += lit.length();
+    }
+
+    static String parseString(int[] pos, String s) {
+        pos[0]++; // opening "
+        StringBuilder b = new StringBuilder();
+        while (pos[0] < s.length()) {
+            char c = s.charAt(pos[0]++);
+            if (c == '"') return b.toString();
+            if (c == '\\' && pos[0] < s.length()) {
+                char e = s.charAt(pos[0]++);
+                switch (e) {
+                    case '"': b.append('"'); break;
+                    case '\\': b.append('\\'); break;
+                    case '/': b.append('/'); break;
+                    case 'n': b.append('\n'); break;
+                    case 'r': b.append('\r'); break;
+                    case 't': b.append('\t'); break;
+                    case 'b': b.append('\b'); break;
+                    case 'f': b.append('\f'); break;
+                    case 'u':
+                        if (pos[0] + 4 > s.length()) throw new Fail("bad \\u escape in JSON at position " + pos[0]);
+                        try { b.append((char) Integer.parseInt(s.substring(pos[0], pos[0] + 4), 16)); }
+                        catch (NumberFormatException ex) { throw new Fail("bad \\u escape in JSON at position " + pos[0]); }
+                        pos[0] += 4;
+                        break;
+                    default: b.append('\\'); b.append(e);
+                }
+            } else {
+                b.append(c);
+            }
+        }
+        throw new Fail("unterminated string in JSON");
+    }
+
+    static Number parseNumber(int[] pos, String s) {
+        int start = pos[0];
+        while (pos[0] < s.length() && "0123456789.-+eE".indexOf(s.charAt(pos[0])) >= 0) pos[0]++;
+        String num = s.substring(start, pos[0]);
+        try { if (num.contains(".") || num.contains("e") || num.contains("E")) return Double.valueOf(num); return Long.valueOf(num); }
+        catch (NumberFormatException ex) { throw new Fail("invalid number '" + num + "' at position " + start); }
+    }
+
+    static Map<String, Object> parseObject(int[] pos, String s) {
+        pos[0]++; // {
+        Map<String, Object> m = new LinkedHashMap<>();
+        skipWs(pos, s);
+        if (pos[0] < s.length() && s.charAt(pos[0]) == '}') { pos[0]++; return m; }
+        while (pos[0] < s.length()) {
+            skipWs(pos, s);
+            String key = parseString(pos, s);
+            skipWs(pos, s);
+            if (pos[0] >= s.length() || s.charAt(pos[0]) != ':') throw new Fail("expected ':' at position " + pos[0]);
+            pos[0]++;
+            m.put(key, parseValue(pos, s));
+            skipWs(pos, s);
+            if (pos[0] >= s.length()) break;
+            char c = s.charAt(pos[0]);
+            if (c == '}') { pos[0]++; return m; }
+            if (c == ',') { pos[0]++; continue; }
+            throw new Fail("expected ',' or '}' at position " + pos[0]);
+        }
+        throw new Fail("unterminated JSON object");
+    }
+
+    static List<Object> parseArray(int[] pos, String s) {
+        pos[0]++; // [
+        List<Object> l = new ArrayList<>();
+        skipWs(pos, s);
+        if (pos[0] < s.length() && s.charAt(pos[0]) == ']') { pos[0]++; return l; }
+        while (pos[0] < s.length()) {
+            l.add(parseValue(pos, s));
+            skipWs(pos, s);
+            if (pos[0] >= s.length()) break;
+            char c = s.charAt(pos[0]);
+            if (c == ']') { pos[0]++; return l; }
+            if (c == ',') { pos[0]++; continue; }
+            throw new Fail("expected ',' or ']' at position " + pos[0]);
+        }
+        throw new Fail("unterminated JSON array");
     }
 
     // ------------------------------------------------------------------------- arguments
@@ -2177,6 +3334,10 @@ public class Odm {
             Opt.flag("force", "overwrite an existing rule")));
     static final Cmd CHECK = new Cmd("check", "consistency, lint and best-practice checks", List.of("project"), List.of(
             Opt.flag("no-lint", "skip BAL/decision-table lint and best-practice warnings")));
+    static final Cmd FIX = new Cmd("fix", "repair a project so Decision Center accepts it (.project/.classpath, <targets>, name)", List.of("project"), List.of(
+            Opt.val("rename", null, "rename the rule project (folder, .ruleproject, .dop, .dep, .var, .bom, files named after it, build .properties) to this camelCase name"),
+            Opt.flag("fastpath", "also set every ruleflow task to Fastpath (run `odm deps` first: rules that chain inside a task need splitting)"),
+            Opt.flag("new-uuids", "replace every UUID by a fresh random one (placeholder or copied UUIDs clash in Decision Center)")));
     static final Cmd DEPS = new Cmd("deps", "rule dependencies (who writes what others read) vs the ruleflow order",
             List.of("project"), List.of(
             Opt.val("xom", null, "XOM project or source dir (default: the XOM named in .ruleproject)"),
@@ -2198,7 +3359,8 @@ public class Odm {
             Opt.val("dir", ".", "project root"),
             Opt.val("odm-home", null, "ODM install directory (default: $ODM_HOME)"),
             Opt.val("tag", "latest", "ODM release of the " + ODM_IMAGE + " image used when there is no ODM install: latest, or the version the user asked for (9.0, 9.5, 9.6; 9.5.0.1 is read as 9.5)"),
-            Opt.flag("force", "replace a jar already installed")));
+            Opt.flag("force", "replace a jar already installed"),
+            Opt.flag("accept-license", "the user accepted the IBM license terms of the jar taken from the Docker image (or set LICENSE=accept); without it, only the terms are copied, into buildcommand/licenses")));
     static final Cmd BUILD = new Cmd("build", "run the rules compiler (XOM embedded in the RuleApp) on the JDK of its ODM release", List.of("config"), List.of(
             Opt.val("jar", null, JAR_HELP),
             Opt.val("max-lines", "40", "max relevant lines to print"),
@@ -2206,12 +3368,35 @@ public class Odm {
     static final Cmd EXPORT = new Cmd("export", "zip rule project + compiled XOM for Decision Center import", List.of("project"), List.of(
             Opt.val("out", null, "archive path (default: <project>.zip next to the project)"),
             Opt.val("xom", null, "XOM project dir (default: the XOM named in .ruleproject)"),
-            Opt.flag("no-check", "skip the `odm check` errors gate")));
+            Opt.flag("no-check", "skip the `odm check` errors gate"),
+            Opt.flag("force", "export even if the name has spaces, the .dep has <targets> or a task is not Fastpath")));
+    static final Cmd TEST = new Cmd("test", "generate a TSTX test suite from a JSON test cases file",
+            List.of("project", "suite_name"), List.of(
+            Opt.req("cases", "JSON file describing test cases (array of {name, input, checks})"),
+            Opt.val("operation", null, "operation name (.dop stem, default: first .dop in deployment/)"),
+            Opt.val("locale", "en_US", "test suite locale"),
+            Opt.flag("force", "overwrite an existing suite (keeps its UUID)")));
 
-    static final String USAGE = "usage: odm <init|rule|check|deps|ruleflow|xom|jdk|compiler|build|export|uuid> [options]   (odm <subcommand> -h for details)\n\n"
-            + "ODM Decision Service helper " + VERSION + ": scaffold boilerplate, add rules, check consistency, build, export.\n"
-            + Stream.of(INIT, RULE, CHECK, DEPS, RULEFLOW, XOM, JDK, COMPILER, BUILD, EXPORT).map(c -> String.format("  %-8s %s", c.name, c.help)).collect(Collectors.joining("\n"))
-            + "\n  uuid     print a fresh UUID";
+    static final Cmd DECISION_RUNNER = new Cmd("decision-runner", "install the Decision Runner runtime (the one Decision Center tests run on) in <dir>/buildcommand/decision-runner, for run-tests", List.of(), List.of(
+            Opt.val("dir", ".", "project root"),
+            Opt.val("tag", "latest", "ODM release of the " + ODM_IMAGE + " image: latest, or the version the user asked for (9.5, 9.6; 9.5.0.1 is read as 9.5)"),
+            Opt.val("war", null, "take the jars from this DecisionRunner.war (file or exploded directory) instead of the Docker image"),
+            Opt.flag("force", "replace a runtime already installed"),
+            Opt.flag("accept-license", "the user accepted the IBM license terms of these jars (or set LICENSE=accept); without it, only the terms are copied, into buildcommand/licenses")));
+
+    static final Cmd RUN_TESTS = new Cmd("run-tests", "run the tests/*.tstx suites locally on the last built ruleset (no Decision Center)",
+            List.of("config"), List.of(
+            Opt.val("suite", null, "run only tests/<suite>.tstx"),
+            Opt.val("ruleset", null, "ruleset name when the RuleApp has several"),
+            Opt.val("html", null, "HTML report path (default: <output>/test-report.html)"),
+            Opt.val("engine", "auto", "auto (Decision Runner runtime when installed, else the rules compiler's engine), decision-runner or rules-compiler"),
+            Opt.val("decision-runner", null, "Decision Runner runtime directory (used when there is no buildcommand/decision-runner in the working directory or the project root; then $ODM_DECISION_RUNNER)"),
+            Opt.val("jar", null, JAR_HELP)));
+
+    static final String USAGE = "usage: odm <init|rule|check|fix|deps|ruleflow|xom|jdk|compiler|decision-runner|build|export|test|run-tests|uuid> [options]   (odm <subcommand> -h for details)\n\n"
+            + "ODM Decision Service helper " + VERSION + ": scaffold boilerplate, add rules, check consistency, build, export, test.\n"
+            + Stream.of(INIT, RULE, CHECK, FIX, DEPS, RULEFLOW, XOM, JDK, COMPILER, DECISION_RUNNER, BUILD, EXPORT, TEST, RUN_TESTS).map(c -> String.format("  %-15s %s", c.name, c.help)).collect(Collectors.joining("\n"))
+            + "\n  uuid            print a fresh UUID";
 
     static final class Args {
         final Map<String, List<String>> vals = new HashMap<>();

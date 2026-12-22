@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<scenarioSuiteFormat xmlns="http://schemas.ibm.com/rules/cdi/format" xmlns:jsl="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="Mineral Classification Suite" displayName="Mineral Classification Suite" locale="en-US">
+  <properties>
+    <property xsi:type="stringProperty" name="testCases" displayName="Test cases (JSON)">
+      <value>{"variables":{"specimen":"com.mineral.classification.MineralSpecimen"},"tests":{"specimen.mineralClass Equals":"specimen.mineralClass","specimen.silicateSubclass Equals":"specimen.silicateSubclass"},"scenarios":[
+{"name":"Native element - single chemical element","inputs":{"specimen":{"specimenId":"MIN-001","specimenName":"Gold nugget","singleElement":true,"luster":"metallic","mohsHardness":2.5,"specificGravity":19.3,"color":"yellow","environment":"alluvial"}},"expected":{"specimen.mineralClass Equals":"Native Element"}},
+{"name":"Carbonate - reacts with acid with effervescence","inputs":{"specimen":{"specimenId":"MIN-002","specimenName":"Calcite","luster":"vitreous","mohsHardness":3.0,"specificGravity":2.7,"color":"colorless","environment":"sedimentary","reactsWithAcid":true,"producesEffervescence":true}},"expected":{"specimen.mineralClass Equals":"Carbonate"}},
+{"name":"Halide - salty, soluble, evaporite","inputs":{"specimen":{"specimenId":"MIN-003","specimenName":"Halite","luster":"vitreous","mohsHardness":2.5,"specificGravity":2.2,"color":"colorless","taste":"salty","dissolvesInWater":true,"environment":"evaporite"}},"expected":{"specimen.mineralClass Equals":"Halide"}},
+{"name":"Silicate - olivine is a nesosilicate","inputs":{"specimen":{"specimenId":"MIN-004","specimenName":"Olivine","luster":"vitreous","mohsHardness":6.5,"specificGravity":3.3,"color":"green","environment":"igneous","containsSiliconOxygenTetrahedra":true,"isolatedTetrahedra":true}},"expected":{"specimen.mineralClass Equals":"Silicate","specimen.silicateSubclass Equals":"Nesosilicate"}},
+{"name":"Silicate - quartz is a tectosilicate","inputs":{"specimen":{"specimenId":"MIN-005","specimenName":"Quartz","luster":"vitreous","mohsHardness":7.0,"specificGravity":2.65,"color":"colorless","environment":"igneous","cleavage":"none","fracture":"conchoidal","containsSiliconOxygenTetrahedra":true,"frameworkStructure":true}},"expected":{"specimen.mineralClass Equals":"Silicate","specimen.silicateSubclass Equals":"Tectosilicate"}}
+]}</value>
+    </property>
+  </properties>
+  <jobDescriptor>
+    <jsl:job id="simulation1" version="1.0" xmlns="http://xmlns.jcp.org/xml/ns/javaee">
+      <jsl:properties>
+        <jsl:property name="execution.ruleset.path" value="#{jobParameters['execution.ruleset.path']}"/>
+        <jsl:property name="execution.ruleapp.undeploy" value="#{jobParameters['execution.ruleapp.undeploy']}"/>
+        <jsl:property name="execution.flow.task" value="#{jobParameters['execution.flow.task']}"/>
+        <jsl:property name="execution.user.data" value="#{jobParameters['execution.user.data']}"/>
+        <jsl:property name="execution.estimated.scenario.count" value="5"/>
+        <jsl:property name="execution.scenario.persistence.policy" value="All"/>
+      </jsl:properties>
+      <jsl:listeners>
+        <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.JobListener"/>
+      </jsl:listeners>
+      <jsl:step id="execution1">
+        <jsl:listeners>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioReadListener"/>
+          <jsl:listener ref="com.ibm.rules.cdi.runtime.batch.listeners.ScenarioChunkListener"/>
+        </jsl:listeners>
+        <jsl:chunk item-count="100">
+          <jsl:reader ref="odm.toolkit.testing.JsonScenarioReader">
+            <jsl:properties>
+              <jsl:property name="testCases" value="#{jobParameters['testCases']}"/>
+            </jsl:properties>
+          </jsl:reader>
+          <jsl:processor ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioProcessor"/>
+          <jsl:writer ref="com.ibm.rules.cdi.runtime.batch.artifacts.ScenarioWriter"/>
+        </jsl:chunk>
+      </jsl:step>
+    </jsl:job>
+  </jobDescriptor>
+  <predicates>
+    <predicate id="specimen.mineralClass Equals" name="specimen.mineralClass Equals" operand="specimen.mineralClass" operator="Equals"/>
+    <predicate id="specimen.silicateSubclass Equals" name="specimen.silicateSubclass Equals" operand="specimen.silicateSubclass" operator="Equals"/>
+  </predicates>
+</scenarioSuiteFormat>

@@ -2,11 +2,11 @@
 
 > **Transform business rules into intelligent decision services with AI assistants**
 
-The ODM AI Toolkit gives your AI assistant the expertise of an IBM ODM developer. Its **ODM Designer skill** works in Claude, IBM Bob, and any agent that supports the open [Agent Skills](https://agentskills.io) format. It **creates** Decision Services from a specification and **evolves** the rule projects you already have, and it builds every change with the ODM rules compiler before calling the task done.
+The ODM AI Toolkit gives your AI assistant the expertise of an IBM ODM developer. Its **ODM Builder skill** works in Claude, IBM Bob, and any agent that supports the open [Agent Skills](https://agentskills.io) format. It **creates** Decision Services from a specification and **evolves** the rule projects you already have, and it builds every change with the ODM rules compiler before calling the task done.
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 [![ODM](https://img.shields.io/badge/ODM-9.x-green.svg)](https://www.ibm.com/products/operational-decision-manager)
-[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-ODM%20Designer-orange.svg)](skills/odm-builder/SKILL.md)
+[![Agent Skill](https://img.shields.io/badge/Agent%20Skill-ODM%20Builder-orange.svg)](skills/odm-builder/SKILL.md)
 [![IBM Bob](https://img.shields.io/badge/IBM%20Bob-compatible-0f62fe.svg)](https://bob.ibm.com)
 [![Claude](https://img.shields.io/badge/Claude-compatible-d97757.svg)](https://docs.claude.com/en/docs/claude-code/skills)
 
@@ -28,6 +28,7 @@ The ODM AI Toolkit gives your AI assistant the expertise of an IBM ODM developer
 - **No hand-written XML**: the `odm` CLI generates `.ruleproject`, `.rfl`, `.dop` and the other files, with consistent UUIDs and cross-links. The AI writes only the Java classes, the BOM, the vocabulary and the rules.
 - **Design review**: `odm check` reports what goes against ODM best practices, for example one action per rule, no `else` or priorities, Fastpath ruleflows, and decision table size.
 - **The right rule order**: `odm deps` finds which rules read what other rules write, and `odm ruleflow` orders the ruleflow to match.
+- **Tests you can run**: `odm test` turns test cases described in JSON into a Decision Center test suite, and `odm run-tests` runs it locally on the built ruleset, without Decision Center, on the same Decision Runner runtime Decision Center tests run on (installed with `odm decision-runner`).
 - **Your project stays yours**: on an existing project, the skill keeps your structure, names and conventions. It asks before it imports or deploys anything.
 
 **Who is it for?**
@@ -38,7 +39,7 @@ The ODM AI Toolkit gives your AI assistant the expertise of an IBM ODM developer
 
 ---
 
-## 🛠️ What Is the ODM Designer Skill?
+## 🛠️ What Is the ODM Builder Skill?
 
 A skill is a folder that an AI agent loads when your request needs it. The [`skills/odm-builder`](skills/odm-builder/SKILL.md) folder contains:
 
@@ -100,7 +101,8 @@ You need a JDK that matches your ODM release (17 or 21). The skill installs the 
 | Page | Contents |
 |---|---|
 | [Installation](docs/installation.md) | Prerequisites, skill installation for Claude, IBM Bob and other agents, rules compiler, MCP server for deployment, roadmap |
-| [Use cases](docs/use-cases.md) | Create from a specification, evolve an existing project, review, fix the rule order, deploy |
+| [Use cases](docs/use-cases.md) | Create from a specification, evolve an existing project, review, fix the rule order, test, deploy |
+| [Test suites](docs/testing.md) | Write test cases in JSON, generate a Decision Center test suite, run it locally |
 | [Reference](docs/reference.md) | `odm` CLI, skill reference guides, repository layout |
 | [ODM Rule Designer Bob mode](docs/bob-mode.md) | The earlier Bob custom mode (legacy) |
 

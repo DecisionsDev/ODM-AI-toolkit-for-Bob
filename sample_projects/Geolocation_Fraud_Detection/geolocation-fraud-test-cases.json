@@ -1,0 +1,177 @@
+[
+  {
+    "name": "APPROVE - clean domestic transaction in a known country",
+    "input": {
+      "transaction": {
+        "transactionId": "TXN-G1",
+        "amount": 50.0,
+        "currency": "EUR",
+        "cardType": "CHIP",
+        "merchantLocation": {
+          "latitude": 48.85,
+          "longitude": 2.35,
+          "country": "France",
+          "countryCode": "FR",
+          "city": "Paris"
+        },
+        "customer": {
+          "customerId": "C1",
+          "knownTransactionCountries": [
+            "FR"
+          ]
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "transaction.fraudDecision",
+        "value": "APPROVE"
+      },
+      {
+        "expression": "transaction.riskScore.totalScore",
+        "value": 0
+      }
+    ]
+  },
+  {
+    "name": "REVIEW - missing merchant location",
+    "input": {
+      "transaction": {
+        "transactionId": "TXN-G2",
+        "amount": 50.0,
+        "currency": "EUR",
+        "customer": {
+          "customerId": "C2",
+          "knownTransactionCountries": [
+            "FR"
+          ]
+        },
+        "cardType": "ONLINE"
+      }
+    },
+    "checks": [
+      {
+        "expression": "transaction.decisionReasonCode",
+        "value": "GEO-001-MISSING-MERCHANT-LOCATION"
+      }
+    ]
+  },
+  {
+    "name": "REVIEW - high-risk country as the only signal scores 30",
+    "input": {
+      "transaction": {
+        "transactionId": "TXN-G3",
+        "amount": 200.0,
+        "currency": "USD",
+        "merchantLocation": {
+          "latitude": 35.69,
+          "longitude": 51.39,
+          "country": "Iran",
+          "countryCode": "IR",
+          "city": "Tehran"
+        },
+        "customer": {
+          "customerId": "C3",
+          "knownTransactionCountries": [
+            "IR"
+          ]
+        },
+        "cardType": "ONLINE"
+      }
+    },
+    "checks": [
+      {
+        "expression": "transaction.riskScore.totalScore",
+        "value": 30
+      },
+      {
+        "expression": "transaction.fraudDecision",
+        "value": "REVIEW"
+      }
+    ]
+  },
+  {
+    "name": "SCORE - impossible travel Paris to Sydney scores 40",
+    "input": {
+      "transaction": {
+        "transactionId": "TXN-G4",
+        "amount": 300.0,
+        "currency": "AUD",
+        "merchantLocation": {
+          "latitude": -33.87,
+          "longitude": 151.21,
+          "country": "Australia",
+          "countryCode": "AU",
+          "city": "Sydney"
+        },
+        "previousTransactionLocation": {
+          "latitude": 48.85,
+          "longitude": 2.35,
+          "country": "France",
+          "countryCode": "FR",
+          "city": "Paris"
+        },
+        "customer": {
+          "customerId": "C4",
+          "knownTransactionCountries": [
+            "AU",
+            "FR"
+          ]
+        },
+        "cardType": "ONLINE"
+      }
+    },
+    "checks": [
+      {
+        "expression": "transaction.riskScore.totalScore",
+        "value": 40
+      },
+      {
+        "expression": "transaction.riskScore.triggeredRules",
+        "value": [
+          "IMPOSSIBLE_TRAVEL"
+        ],
+        "operator": "EqualsUnordered"
+      }
+    ]
+  },
+  {
+    "name": "REVIEW - VPN usage flags an IP location mismatch (score 25)",
+    "input": {
+      "transaction": {
+        "transactionId": "TXN-G5",
+        "amount": 80.0,
+        "currency": "EUR",
+        "cardType": "ONLINE",
+        "merchantLocation": {
+          "latitude": 48.85,
+          "longitude": 2.35,
+          "country": "France",
+          "countryCode": "FR",
+          "city": "Paris"
+        },
+        "deviceInfo": {
+          "deviceFingerprint": "FP-1",
+          "ipAddress": "10.0.0.1",
+          "vpnDetected": true
+        },
+        "customer": {
+          "customerId": "C5",
+          "knownTransactionCountries": [
+            "FR"
+          ]
+        }
+      }
+    },
+    "checks": [
+      {
+        "expression": "transaction.riskScore.totalScore",
+        "value": 25
+      },
+      {
+        "expression": "transaction.fraudDecision",
+        "value": "REVIEW"
+      }
+    ]
+  }
+]
