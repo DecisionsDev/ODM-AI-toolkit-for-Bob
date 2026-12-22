@@ -35,6 +35,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Tests of the test feature: `odm test` (suite generation) is in OdmTest; here are
  *   - the comparison logic of LocalTestRunner (compiled from its source),
  *   - `odm run-tests` end to end on a copy of the Loan sample (build, all checks pass, then a broken expectation fails),
+ *     on the rules compiler's engine and on the Decision Runner runtime (skipped when `odm decision-runner` has not run),
  *   - `odm export` shipping JsonScenarioReader in the XOM library, for Decision Center.
  * Everything here needs the licensed rules compiler at <repo>/buildcommand/rules-compiler/rules-compiler.jar (or
  * $ODM_RULES_COMPILER) and is skipped without it. JsonScenarioReader itself only runs inside Decision Center
@@ -49,6 +50,14 @@ class TestFeatureTest {
         String env = System.getenv("ODM_RULES_COMPILER");
         Path p = env != null ? Paths.get(env) : Paths.get("../../../buildcommand/rules-compiler/rules-compiler.jar").toAbsolutePath().normalize();
         assumeTrue(Files.isRegularFile(p), "rules compiler not found (" + p + "): install it with `odm compiler`");
+        return p;
+    }
+
+    /** The Decision Runner runtime installed by `odm decision-runner` ($ODM_DECISION_RUNNER, else <repo>/buildcommand/decision-runner). */
+    static Path decisionRunner() throws IOException {
+        String env = System.getenv("ODM_DECISION_RUNNER");
+        Path p = env != null ? Paths.get(env) : Paths.get("../../../buildcommand/decision-runner").toAbsolutePath().normalize();
+        assumeTrue(Odm.decisionRunnerEngine(p) != null, "Decision Runner runtime not found (" + p + "): install it with `odm decision-runner`");
         return p;
     }
 
@@ -216,6 +225,40 @@ class TestFeatureTest {
             assertTrue(ko.out().contains("(actual: 10.5"), ko.out());
             html = Files.readString(report);
             assertTrue(html.contains("class=\"verdict fail\""), "report verdict");
+        }
+
+        @Test
+        void runTestsOnTheDecisionRunnerRuntime() throws IOException {
+            Path dr = decisionRunner();
+            Path props = built(), report = dir.resolve("report.html");
+            OdmTest.Result ok = OdmTest.odm("run-tests", props.toString(), "--engine", "decision-runner",
+                    "--decision-runner", dr.toString(), "--html", report.toString());
+            assertEquals(0, ok.code(), ok.out());
+            assertTrue(ok.out().contains("Decision Runner runtime ODM"), ok.out());
+            assertTrue(ok.out().contains(" 0 failed, 0 error(s)"), ok.out());
+            assertTrue(Files.readString(report).contains("Decision Runner J2SE runtime"), "report names the runtime");
+
+            Path rp = dir.resolve("LoanComplianceService"), cases = dir.resolve("loan-compliance-test-cases.json");
+            Files.writeString(cases, Files.readString(cases).replaceFirst("\"value\": 10\\.5", "\"value\": 11.0"));
+            OdmTest.Result gen = OdmTest.odm("test", rp.toString(), "Loan Compliance Suite", "--cases", cases.toString(), "--force");
+            assertEquals(0, gen.code(), gen.out());
+            OdmTest.Result ko = OdmTest.odm("run-tests", props.toString(), "--engine", "decision-runner",
+                    "--decision-runner", dr.toString(), "--html", report.toString());
+            assertEquals(1, ko.code(), ko.out());
+            assertTrue(ko.out().contains("1 failed"), ko.out());
+            assertTrue(ko.out().contains("(actual: 10.5"), ko.out());
+            try (Stream<Path> s = Files.list(dir)) {
+                assertTrue(s.noneMatch(p -> p.getFileName().toString().equals("target")), "the XU repository stays in the scratch directory");
+            }
+        }
+
+        @Test
+        void runTestsAsksToInstallAMissingDecisionRunner() throws IOException {
+            Path props = built();
+            OdmTest.Result r = OdmTest.odm("run-tests", props.toString(), "--engine", "decision-runner",
+                    "--decision-runner", dir.resolve("none").toString());
+            assertEquals(1, r.code(), r.out());
+            assertTrue(r.out().contains("decision-runner --dir"), r.out());
         }
 
         @Test

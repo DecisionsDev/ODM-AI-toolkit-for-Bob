@@ -60,7 +60,7 @@ The tool names below come from the Decision Center REST API `operationId`s. Thei
 
 After a deployment, the Decision MCP Server (`ibm-odm-decision-mcp-server`), if it is connected, exposes the new ruleset version as a tool once it has been refreshed. Use it to run a smoke test.
 
-**The server reads `file` from its own disk.** It opens the path locally, so it must run on the same machine as the archive (the usual stdio setup in Bob or Claude). If it runs remotely or in a container, the path won't resolve. Copy the archive to a volume the server can see, or use the manual route below.
+**The server reads `file` from its own disk.** It opens the path locally, so it must run on the same machine as the archive (the usual stdio setup, where the agent starts the MCP server locally). If it runs remotely or in a container, the path won't resolve. Copy the archive to a volume the server can see, or use the manual route below.
 
 ### When a tool is missing
 

@@ -43,9 +43,19 @@ It installs `<project-root>/buildcommand/rules-compiler/rules-compiler.jar` from
 
 Then it prints the ODM release and the JDK it needs, like `odm jdk`. A jar already installed is kept (`--force` replaces it).
 
+### Accepting the IBM license
+
+The jar is IBM-licensed (IBM Operational Decision Manager, the program named in the terms). From the Docker image, `odm compiler` first copies the license terms of that image to `<project-root>/buildcommand/licenses/ODM-<tag>-license-<lang>.txt` (the user's language when the image has it, else English). Without `--accept-license` it stops there: `Nothing was installed`, exit code 1, and it prints the command to run once the terms are accepted.
+
+**IBM license: only the user can accept it.** Taking the jars out of the ODM image (or a `--war`) requires the user's acceptance of IBM's license terms. Run the command without `--accept-license` first: it copies only the terms into `buildcommand/licenses/`, prints their path and the licensed program, and stops (`Nothing was installed`, exit code 1). Give the user that path and ask them, in a message of their own, whether they accept the terms. Run again with `--accept-license` only after they say yes in this conversation. **Never add `--accept-license` or set `LICENSE=accept` yourself**, not even when the user asked to install, to build or to "do everything": installing is not accepting a license. If they decline, stop and tell them the rules can't be compiled locally (or, for the Decision Runner runtime, that `run-tests` stays on the rules compiler's engine). An install from `$ODM_HOME` needs no acceptance here: the user accepted the license when installing ODM. The acceptance is recorded in `LICENSE-ACCEPTED.txt` next to the jars.
+
+`LICENSE=accept` in the environment counts as acceptance, as it does for the ODM image itself: if it is set in a CI job, that job's owner has accepted the terms.
+
 **Pick the ODM release deliberately.** The compiler's release decides which JDK it must run on (9.0.x → 17, 9.5.x/9.6.x → 21, 9.7.x → 25), and the RuleApp it builds must be accepted by the target Decision Center / RES. **Image tag:** if the user asked for an ODM version, pass `--tag` with its release: `--tag 9.0`, `--tag 9.5` or `--tag 9.6` (a full version such as `9.5.0.1` is read as `9.5`). There is no `9.7` image tag yet: for ODM 9.7, install from an ODM install with `--odm-home <dir>`. If the user named no version, leave `--tag` out: the default is `latest`, the newest release. Anything other than `latest` or 9.x is refused. Only ODM 9.x is supported.
 
-Ask the user only when `odm compiler` fails: no `ODM_HOME` and no working Docker/Podman. Then they either set `ODM_HOME` to their ODM install or start Docker, and you run `odm compiler` again.
+Apart from the license question, ask the user only when `odm compiler` fails: no `ODM_HOME` and no working Docker/Podman. Then they either set `ODM_HOME` to their ODM install or start Docker, and you run `odm compiler` again.
+
+`odm run-tests` can also use a second set of IBM jars, the Decision Runner runtime, installed the same way into `buildcommand/decision-runner/` by `odm decision-runner` (see `references/testing.md`).
 
 **Don't commit the jar.** It is an IBM-licensed file of about 50-60 MB. After a project-local install, tell the user that `buildcommand/rules-compiler/` should not be committed (for example, add it to their `.gitignore`). Don't edit their `.gitignore` yourself.
 
@@ -65,10 +75,11 @@ mkdir -p "$DEST"
 cp "$ODM_HOME/buildcommand/rules-compiler/rules-compiler.jar" "$DEST/"
 ```
 
-**B. From the ODM Docker image** (what `odm compiler` does):
+**B. From the ODM Docker image** (what `odm compiler` does). The same license rule applies: show the user the terms (the `docker cp` of `Lic_en.txt` below) and copy the jar only after they accept them.
 
 ```bash
 C=$(docker create --pull always icr.io/cpopen/odm-k8s/odm:latest)   # or :9.0 / :9.5 / :9.6 for the version the user asked for
+docker cp "$C":/opt/ibm/wlp/usr/servers/defaultServer/apps/licenses/Lic_en.txt ODM-license-en.txt   # the user reads and accepts these terms first
 docker cp "$C":/opt/ibm/wlp/usr/servers/defaultServer/apps/decisioncenter.war/assets/buildcommand.zip buildcommand.zip
 docker rm "$C"
 unzip -j -o buildcommand.zip 'rules-compiler/rules-compiler.jar' -d "$DEST"
@@ -99,6 +110,7 @@ java -jar <skill>/scripts/odm.jar jdk
 | Symptom | Fix |
 |---|---|
 | `no rules compiler found. Tried: …` | run the `odm compiler --dir <project-root>` command it prints |
+| `… is IBM-licensed … Nothing was installed` | expected on the first run: give the user the license file path, ask whether they accept, and only if they do, run the printed command (it ends with `--accept-license`) |
 | `no ODM_HOME and no working docker or podman` | ask the user to set `ODM_HOME` to an ODM install or to start Docker, then run `odm compiler` again |
 | `rules compiler:` shows an unexpected jar | a project-local `buildcommand/rules-compiler/rules-compiler.jar` in the working directory or project root wins; remove or replace it |
 | `no MANIFEST.MF` / `cannot parse ODM version` | not a genuine `rules-compiler.jar`; download it again |

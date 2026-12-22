@@ -13,6 +13,8 @@ If your agent doesn't load skills automatically, read `skills/odm-builder/SKILL.
 - `sample_projects/<Domain>/<Project Name>/`: rule projects, each next to its XOM project `<domain>-xom/`
 - `skills/odm-builder/`: the skill (instructions, references, `odm` CLI)
 - `buildcommand/rules-compiler/`: the IBM rules compiler, installed with `odm compiler` (licensed: never commit it)
+- `buildcommand/decision-runner/`: the Decision Runner runtime `odm run-tests` uses to run tests as Decision Center does, installed with `odm decision-runner` (licensed: never commit it)
+- `buildcommand/licenses/`: the IBM license terms copied from the ODM image by those two commands. Both install nothing until the user accepts the terms (`--accept-license`); an agent never accepts them for the user
 - `tools/odm-report-generator.py`: Markdown report of a rule project
 
 ---

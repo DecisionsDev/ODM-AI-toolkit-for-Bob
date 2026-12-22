@@ -20,6 +20,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Tests of the odm CLI: pure helpers first, then subcommands run in-process on throw-away projects.
@@ -108,6 +110,47 @@ class OdmTest {
             List<List<String>> out = Odm.sccs(List.of("a", "b", "c"), g);
             assertTrue(out.contains(List.of("a", "b")), out.toString());
             assertTrue(out.contains(List.of("c")), out.toString());
+        }
+
+        /** Every release of the ODM/JDK table, named as IBM names its jars: without and with an interim fix. */
+        static Stream<String> odmVersions() {
+            return Odm.ODM_JDK.keySet().stream().sorted().flatMap(mm -> Stream.of(mm + ".0.0", mm + ".0.0-IF001"));
+        }
+
+        /**
+         * WEB-INF/lib of a DecisionRunner.war for ODM {@code v} (an excerpt: the jars run-tests needs, and neighbours),
+         * named as IBM names them. The third-party versions are arbitrary: the selection must not depend on them either.
+         */
+        static List<String> decisionRunnerLib(String v) {
+            return List.of(
+                    "continuous-decision-improvement-core-" + v + ".jar", "continuous-decision-improvement-dvs-" + v + ".jar",
+                    "continuous-decision-improvement-runtime-" + v + ".jar", "continuous-decision-improvement-tooling-" + v + ".jar",
+                    "icu4j-77.1.jar", "jackson-annotations-2.22.jar", "jackson-core-2.22.4.jar", "jackson-databind-2.22.4.jar",
+                    "jakarta.resource-api-2.1.0.jar", "javax.batch-api-ibm-1.0-patch5407.jar", "javax.inject-1.jar",
+                    "jrules-engine-" + v + ".jar", "jrules-res-" + v + "-execution.jar", "jrules-res-manage-tools-" + v + ".jar",
+                    "poi-5.4.1.jar", "slf4j-api-1.7.36.jar");
+        }
+
+        @ParameterizedTest
+        @MethodSource("odmVersions")
+        void selectDecisionRunnerJarsTakesTheTenRunTestsNeeds(String v) {
+            List<String> picked = Odm.selectDecisionRunnerJars(decisionRunnerLib(v));
+            assertEquals(10, picked.size(), picked.toString());
+            assertTrue(picked.contains("jrules-res-" + v + "-execution.jar"));
+            assertFalse(picked.contains("jrules-res-manage-tools-" + v + ".jar"), "only the execution jar of jrules-res");
+            assertFalse(picked.contains("continuous-decision-improvement-dvs-" + v + ".jar"));
+        }
+
+        @Test
+        void selectDecisionRunnerJarsNamesWhatIsMissing() {
+            String v = odmVersions().findFirst().orElseThrow();
+            List<String> lib = new java.util.ArrayList<>(decisionRunnerLib(v));
+            lib.remove("jrules-engine-" + v + ".jar");
+            lib.remove("jackson-core-2.22.4.jar");
+            Odm.Fail f = assertThrows(Odm.Fail.class, () -> Odm.selectDecisionRunnerJars(lib));
+            assertTrue(f.getMessage().contains("jrules-engine-"), f.getMessage());
+            assertTrue(f.getMessage().contains("(3 jars)"), f.getMessage());
+            assertTrue(f.getMessage().contains("--engine rules-compiler"), f.getMessage());
         }
     }
 
@@ -209,6 +252,55 @@ class OdmTest {
     @Nested
     class Cli {
         @TempDir Path dir;
+
+        /** The newest release of the ODM/JDK table: the install must read it from the engine jar, never assume one. */
+        static final String FAKE_ODM_VERSION = Odm.ODM_JDK.keySet().stream().max(java.util.Comparator.naturalOrder()).orElseThrow() + ".0.0";
+
+        /** A DecisionRunner.war holding empty jars named as IBM names them (no IBM content); only the engine jar has a manifest version. */
+        Path fakeDecisionRunnerWar() throws IOException {
+            Path war = dir.resolve("DecisionRunner.war");
+            try (java.util.zip.ZipOutputStream z = new java.util.zip.ZipOutputStream(Files.newOutputStream(war))) {
+                for (String n : Helpers.decisionRunnerLib(FAKE_ODM_VERSION)) {
+                    z.putNextEntry(new java.util.zip.ZipEntry("WEB-INF/lib/" + n));
+                    ByteArrayOutputStream jar = new ByteArrayOutputStream();
+                    java.util.jar.Manifest mf = new java.util.jar.Manifest();
+                    mf.getMainAttributes().put(java.util.jar.Attributes.Name.MANIFEST_VERSION, "1.0");
+                    if (n.startsWith("jrules-engine-")) mf.getMainAttributes().put(java.util.jar.Attributes.Name.IMPLEMENTATION_VERSION, FAKE_ODM_VERSION);
+                    new java.util.jar.JarOutputStream(jar, mf).close();
+                    z.write(jar.toByteArray());
+                    z.closeEntry();
+                }
+            }
+            return war;
+        }
+
+        @Test
+        void decisionRunnerInstallsNothingUntilTheLicenseIsAccepted() throws IOException {
+            assumeTrue(!"accept".equalsIgnoreCase(System.getenv("LICENSE")), "LICENSE=accept is set in this environment");
+            Path war = fakeDecisionRunnerWar(), root = dir.resolve("project");
+            Result r = odm("decision-runner", "--dir", root.toString(), "--war", war.toString());
+            assertEquals(1, r.code(), r.out());
+            assertTrue(r.out().contains("IBM-licensed"), r.out());
+            assertTrue(r.out().contains("Nothing was installed"), r.out());
+            assertTrue(r.out().contains("--accept-license"), r.out());
+            assertFalse(Files.exists(root.resolve("buildcommand/decision-runner")), "no jar before the license is accepted");
+        }
+
+        @Test
+        void decisionRunnerInstallsTheJarsOnceTheLicenseIsAccepted() throws IOException {
+            Path war = fakeDecisionRunnerWar(), root = dir.resolve("project"), dest = root.resolve("buildcommand/decision-runner");
+            Result r = odm("decision-runner", "--dir", root.toString(), "--war", war.toString(), "--accept-license");
+            assertEquals(0, r.code(), r.out());
+            try (Stream<Path> s = Files.list(dest)) {
+                assertEquals(10, s.filter(p -> p.toString().endsWith(".jar")).count());
+            }
+            String record = read(dest.resolve("LICENSE-ACCEPTED.txt"));
+            assertTrue(record.contains("--accept-license") && record.contains(war.toString()), record);
+            Result again = odm("decision-runner", "--dir", root.toString(), "--war", war.toString());
+            assertEquals(0, again.code(), again.out());
+            assertTrue(again.out().contains("already installed"), again.out());
+            assertTrue(again.out().contains("(ODM " + FAKE_ODM_VERSION + ";"), "version read from the engine jar: " + again.out());
+        }
 
         @Test
         void initGivesAProjectThatChecks() throws IOException {

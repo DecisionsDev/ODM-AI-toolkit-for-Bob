@@ -36,6 +36,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -118,6 +119,7 @@ public class Odm {
             case "xom": return cmdXom(Args.parse(XOM, rest));
             case "jdk": return cmdJdk(Args.parse(JDK, rest));
             case "compiler": return cmdCompiler(Args.parse(COMPILER, rest));
+            case "decision-runner": return cmdDecisionRunner(Args.parse(DECISION_RUNNER, rest));
             case "build": return cmdBuild(Args.parse(BUILD, rest));
             case "fix": return cmdFix(Args.parse(FIX, rest));
             case "export": return cmdExport(Args.parse(EXPORT, rest));
@@ -1859,6 +1861,72 @@ public class Odm {
     static final String ODM_IMAGE = "icr.io/cpopen/odm-k8s/odm";
     static final String ODM_IMAGE_BUILDCOMMAND = "/opt/ibm/wlp/usr/servers/defaultServer/apps/decisioncenter.war/assets/buildcommand.zip";
 
+    // ------------------------------------------------------------------------- IBM license
+
+    static final String ODM_IMAGE_LICENSES = "/opt/ibm/wlp/usr/servers/defaultServer/apps/licenses";
+    static final Path PROJECT_LICENSES = Paths.get("buildcommand", "licenses");
+
+    /** The user accepted the ODM license: --accept-license, or LICENSE=accept as for the ODM image itself. */
+    static boolean licenseAccepted(Args a) {
+        return a.flag("accept-license") || "accept".equalsIgnoreCase(System.getenv("LICENSE"));
+    }
+
+    /**
+     * Copies the ODM license terms of the image (container id) into <root>/buildcommand/licenses, in the user's language
+     * when the image has it, else in English, and returns the file.
+     */
+    static Path copyImageLicense(String docker, String id, String tag, Path root) throws IOException {
+        Path dir = Files.createDirectories(root.resolve(PROJECT_LICENSES));
+        String lang = Locale.getDefault().getLanguage();
+        for (String l : lang.isEmpty() || lang.equals("en") ? List.of("en") : List.of(lang, "en")) {
+            Path out = dir.resolve("ODM-" + tag + "-license-" + l + ".txt");
+            try {
+                exec(docker, "cp", id + ":" + ODM_IMAGE_LICENSES + "/Lic_" + l + ".txt", out.toString());
+                return out;
+            } catch (Fail missing) {
+                // no license in that language: try English
+            }
+        }
+        throw new Fail("no license terms found in " + ODM_IMAGE_LICENSES + " of the ODM image: nothing was installed");
+    }
+
+    /** "IBM Operational Decision Manager for Developers V9.6 (5725-B69)", read from a license file; null if absent. */
+    static String licensedProgram(Path license) {
+        try {
+            List<String> lines = Files.readAllLines(license, StandardCharsets.UTF_8);
+            for (int i = 0; i + 1 < lines.size(); i++) {
+                if (lines.get(i).startsWith("Program Name")) return lines.get(i + 1).strip();
+            }
+        } catch (IOException e) {
+            // unreadable or not UTF-8: no program name
+        }
+        return null;
+    }
+
+    /** Stops an install until the user has accepted the license. */
+    static Fail licenseRequired(String what, Path license, String command) {
+        String program = license == null ? null : licensedProgram(license);
+        return new Fail(what + " is IBM-licensed" + (program == null ? "" : ": " + program) + ". Nothing was installed.\n"
+                + (license != null ? "Read the license terms: " + license + "\n" : "Read the license terms of your ODM distribution.\n")
+                + "The user must accept them. Once they have, run again with --accept-license (or with LICENSE=accept, as for the ODM image):\n  "
+                + command + " --accept-license");
+    }
+
+    /** Records who accepted what, next to the installed jars. */
+    static void recordLicenseAcceptance(Path dir, String source, Path license) throws IOException {
+        Files.writeString(dir.resolve("LICENSE-ACCEPTED.txt"),
+                "IBM license terms accepted on " + java.time.OffsetDateTime.now().withNano(0) + " by " + System.getProperty("user.name")
+                        + " (" + (System.getenv("LICENSE") != null && "accept".equalsIgnoreCase(System.getenv("LICENSE")) ? "LICENSE=accept" : "--accept-license") + ")\n"
+                        + "Source: " + source + "\n"
+                        + (license != null ? "Terms: " + license + "\n" : ""),
+                StandardCharsets.UTF_8);
+    }
+
+    static String odmCommand(String sub, Path root) {
+        Path sd = skillDir();
+        return (sd == null ? "odm" : "java -jar " + sd.resolve("scripts").resolve("odm.jar")) + " " + sub + " --dir " + root;
+    }
+
     /** Installs rules-compiler.jar into <dir>/buildcommand/rules-compiler: from $ODM_HOME if it has one, else from the ODM Docker image. */
     static int cmdCompiler(Args a) throws IOException {
         Path root = Paths.get(a.get("dir")).toAbsolutePath().normalize();
@@ -1872,6 +1940,8 @@ public class Odm {
 
         String home = a.get("odm-home") != null ? a.get("odm-home") : System.getenv("ODM_HOME");
         Path fromHome = home == null || home.isEmpty() ? null : Paths.get(home).toAbsolutePath().resolve(PROJECT_COMPILER);
+        String source = null; // set when the jar comes from the image: the license was accepted here
+        Path acceptedLicense = null;
         if (fromHome != null && Files.isRegularFile(fromHome)) {
             Files.copy(fromHome, part, StandardCopyOption.REPLACE_EXISTING);
             System.out.println("copied from ODM install: " + fromHome);
@@ -1886,6 +1956,10 @@ public class Odm {
             String id = exec(docker, "create", "--pull", "always", image).strip();
             Path zip = Files.createTempFile("buildcommand", ".zip");
             try {
+                Path license = copyImageLicense(docker, id, tag, root);
+                if (!licenseAccepted(a)) throw licenseRequired("rules-compiler.jar", license, odmCommand("compiler", root) + (tag.equals("latest") ? "" : " --tag " + tag));
+                source = image;
+                acceptedLicense = license;
                 exec(docker, "cp", id + ":" + ODM_IMAGE_BUILDCOMMAND, zip.toString());
                 try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(zip.toFile())) {
                     ZipEntry e = zf.getEntry("rules-compiler/rules-compiler.jar");
@@ -1905,6 +1979,7 @@ public class Odm {
         }
         OdmRelease r = odmRelease(part);
         Files.move(part, dest, StandardCopyOption.REPLACE_EXISTING);
+        if (source != null) recordLicenseAcceptance(dest.getParent(), source, acceptedLicense);
         System.out.println("rules compiler: " + dest);
         System.out.println("ODM version:    " + r.version());
         System.out.println("required Java:  " + r.jdk());
@@ -1915,6 +1990,166 @@ public class Odm {
         }
         System.out.println("Do not commit buildcommand/rules-compiler/: it is IBM-licensed.");
         return 0;
+    }
+
+    // ------------------------------------------------------------------------- decision-runner
+
+    static final Path PROJECT_DECISION_RUNNER = Paths.get("buildcommand", "decision-runner");
+    static final String ODM_IMAGE_DECISION_RUNNER = "/opt/ibm/wlp/usr/servers/defaultServer/apps/DecisionRunner.war";
+
+    /**
+     * The Decision Runner jars run-tests needs (J2SE session, RESService, Scenario/Test, Jackson, batch and JCA APIs),
+     * as file-name patterns so that other fix packs match, with the number of jars each pattern must find.
+     */
+    static final Map<String, Integer> DECISION_RUNNER_JARS = new LinkedHashMap<>();
+    static {
+        DECISION_RUNNER_JARS.put("jrules-engine-.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("jrules-res-.*execution.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("continuous-decision-improvement-core-.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("continuous-decision-improvement-runtime-.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("jackson-(core|databind|annotations)-.*\\.jar", 3);
+        DECISION_RUNNER_JARS.put("javax\\.batch-api.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("javax\\.inject.*\\.jar", 1);
+        DECISION_RUNNER_JARS.put("(jakarta|javax)\\.resource-api.*\\.jar", 1);
+    }
+
+    /** The jars of DecisionRunner.war/WEB-INF/lib that run-tests needs; fails, naming what is missing, when one is absent. */
+    static List<String> selectDecisionRunnerJars(Collection<String> names) {
+        List<String> picked = new ArrayList<>(), missing = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : DECISION_RUNNER_JARS.entrySet()) {
+            List<String> hit = names.stream().filter(n -> n.matches(e.getKey())).sorted().collect(Collectors.toList());
+            if (hit.size() < e.getValue()) missing.add(e.getKey() + (e.getValue() > 1 ? " (" + e.getValue() + " jars)" : ""));
+            picked.addAll(hit);
+        }
+        if (!missing.isEmpty()) {
+            throw new Fail("DecisionRunner.war has no jar matching: " + String.join(", ", missing)
+                    + ". This ODM release is not supported by run-tests' Decision Runner mode: use --engine rules-compiler");
+        }
+        return picked;
+    }
+
+    /** The jrules-engine jar of a Decision Runner runtime directory, or null when the directory holds none. */
+    static Path decisionRunnerEngine(Path dir) throws IOException {
+        if (!Files.isDirectory(dir)) return null;
+        for (Path j : glob(dir, ".jar")) if (j.getFileName().toString().startsWith("jrules-engine-")) return j;
+        return null;
+    }
+
+    /**
+     * The installed Decision Runner runtime, or null. Search order, as for the compiler: buildcommand/decision-runner
+     * in the working directory and in the project root, --decision-runner, $ODM_DECISION_RUNNER.
+     */
+    static Path findDecisionRunner(Args a, Path projectRoot, List<String> tried) throws IOException {
+        Set<Path> candidates = new LinkedHashSet<>();
+        candidates.add(Paths.get("").toAbsolutePath().normalize().resolve(PROJECT_DECISION_RUNNER));
+        if (projectRoot != null) candidates.add(projectRoot.toAbsolutePath().normalize().resolve(PROJECT_DECISION_RUNNER));
+        if (a.get("decision-runner") != null) candidates.add(Paths.get(a.get("decision-runner")).toAbsolutePath().normalize());
+        String env = System.getenv("ODM_DECISION_RUNNER");
+        if (env != null && !env.isEmpty()) candidates.add(Paths.get(env).toAbsolutePath().normalize());
+        for (Path c : candidates) {
+            if (decisionRunnerEngine(c) != null) return c;
+            tried.add(c.toString());
+        }
+        return null;
+    }
+
+    static String decisionRunnerHelp(Path projectRoot, List<String> tried) {
+        Path root = (projectRoot != null ? projectRoot : Paths.get("")).toAbsolutePath().normalize();
+        Path sd = skillDir();
+        String odm = sd == null ? "odm" : "java -jar " + sd.resolve("scripts").resolve("odm.jar");
+        return "no Decision Runner runtime found. Tried:\n  - " + String.join("\n  - ", tried)
+                + "\nInstall it with:\n  " + odm + " decision-runner --dir " + root
+                + "\nor run on the rules compiler's engine with --engine rules-compiler.";
+    }
+
+    /** Installs the Decision Runner jars run-tests needs into <dir>/buildcommand/decision-runner, from the ODM image or a DecisionRunner.war. */
+    static int cmdDecisionRunner(Args a) throws IOException {
+        Path root = Paths.get(a.get("dir")).toAbsolutePath().normalize();
+        Path dest = root.resolve(PROJECT_DECISION_RUNNER);
+        Path installed = decisionRunnerEngine(dest);
+        if (installed != null && !a.flag("force")) {
+            System.out.println("already installed: " + dest + " (ODM " + odmRelease(installed).version() + "; --force to replace)");
+            return 0;
+        }
+        Path tmp = Files.createTempDirectory("odm-decision-runner");
+        String source;
+        Path license = null;
+        try {
+            Path lib = tmp.resolve("lib");
+            if (a.get("war") != null) {
+                Path war = Paths.get(a.get("war")).toAbsolutePath().normalize();
+                if (!licenseAccepted(a)) throw licenseRequired("The Decision Runner runtime", null, odmCommand("decision-runner", root) + " --war " + war);
+                source = war.toString();
+                if (Files.isDirectory(war)) lib = war.resolve("WEB-INF").resolve("lib");
+                else if (Files.isRegularFile(war)) unzipWarLib(war, lib);
+                else throw new Fail("--war: not found: " + war);
+                if (!Files.isDirectory(lib)) throw new Fail("no WEB-INF/lib in " + war);
+                System.out.println("taking the jars from " + war);
+            } else {
+                String tag = imageTag(a.get("tag"));
+                String image = ODM_IMAGE + ":" + tag;
+                String docker = containerTool();
+                System.out.println("extracting it from the ODM Docker image " + image + " (" + docker + "; pulls it when the registry has a newer one, starts no server)");
+                String id = exec(docker, "create", "--pull", "always", image).strip();
+                source = image;
+                try {
+                    license = copyImageLicense(docker, id, tag, root);
+                    if (!licenseAccepted(a)) throw licenseRequired("The Decision Runner runtime", license, odmCommand("decision-runner", root) + (tag.equals("latest") ? "" : " --tag " + tag));
+                    try {
+                        exec(docker, "cp", id + ":" + ODM_IMAGE_DECISION_RUNNER + "/WEB-INF/lib", tmp.toString());
+                    } catch (Fail exploded) {
+                        // the war is not exploded in this image: copy the archive and read its WEB-INF/lib
+                        Path war = tmp.resolve("DecisionRunner.war");
+                        exec(docker, "cp", id + ":" + ODM_IMAGE_DECISION_RUNNER, war.toString());
+                        unzipWarLib(war, lib);
+                    }
+                } finally {
+                    try {
+                        exec(docker, "rm", id);
+                    } catch (Fail ignored) {
+                        System.out.println("WARN  could not remove container " + id);
+                    }
+                }
+            }
+            List<String> names = new ArrayList<>();
+            for (Path j : glob(lib, ".jar")) names.add(j.getFileName().toString());
+            List<String> picked = selectDecisionRunnerJars(names);
+            Files.createDirectories(dest);
+            for (Path old : glob(dest, ".jar")) Files.delete(old);
+            long bytes = 0;
+            for (String n : picked) {
+                Files.copy(lib.resolve(n), dest.resolve(n), StandardCopyOption.REPLACE_EXISTING);
+                bytes += Files.size(dest.resolve(n));
+            }
+            recordLicenseAcceptance(dest, source, license);
+            OdmRelease r = odmRelease(decisionRunnerEngine(dest));
+            System.out.println("Decision Runner runtime: " + dest + " (" + picked.size() + " jars, " + (bytes >> 20) + " MB)");
+            System.out.println("ODM version:    " + r.version());
+            System.out.println("required Java:  " + r.jdk());
+            List<String> tried = new ArrayList<>();
+            Path compiler = findCompilerJar(a, root, tried);
+            if (compiler != null && !odmRelease(compiler).version().equals(r.version())) {
+                System.out.println("WARN  the rules compiler is ODM " + odmRelease(compiler).version() + ": run `odm compiler --force` so builds match the tested release");
+            }
+            System.out.println("Do not commit buildcommand/decision-runner/: it is IBM-licensed.");
+        } finally {
+            deleteTree(tmp);
+        }
+        return 0;
+    }
+
+    /** Extracts the WEB-INF/lib/*.jar entries of a war into dir. */
+    static void unzipWarLib(Path war, Path dir) throws IOException {
+        Files.createDirectories(dir);
+        try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(war.toFile())) {
+            for (ZipEntry e : java.util.Collections.list(zf.entries())) {
+                String n = e.getName();
+                if (!n.startsWith("WEB-INF/lib/") || !n.endsWith(".jar") || n.indexOf('/', "WEB-INF/lib/".length()) >= 0) continue;
+                try (InputStream in = zf.getInputStream(e)) {
+                    Files.copy(in, dir.resolve(n.substring("WEB-INF/lib/".length())), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
     }
 
     /** "latest" (no version asked), or the release tag major.minor of a 9.x version: 9.5.0.1 -> 9.5. */
@@ -2719,8 +2954,17 @@ public class Odm {
 
         Path runner = skillDir() == null ? null : skillDir().resolve(TEST_RUNNER_JAR);
         if (runner == null || !Files.exists(runner)) throw new Fail("test runner " + TEST_RUNNER_JAR + " missing from the skill");
-        Path compiler = compilerJar(a, pdir);
-        OdmRelease r = odmRelease(compiler);
+
+        // Engine: the Decision Runner runtime Decision Center tests run on when it is installed, else the rules compiler's.
+        String engineOpt = a.get("engine") == null ? "auto" : a.get("engine");
+        if (!List.of("auto", "decision-runner", "rules-compiler").contains(engineOpt)) {
+            throw new Fail("--engine '" + engineOpt + "': use auto, decision-runner or rules-compiler");
+        }
+        List<String> triedDr = new ArrayList<>();
+        Path drDir = engineOpt.equals("rules-compiler") ? null : findDecisionRunner(a, pdir, triedDr);
+        if (drDir == null && engineOpt.equals("decision-runner")) throw new Fail(decisionRunnerHelp(pdir, triedDr));
+        Path compiler = drDir == null ? compilerJar(a, pdir) : null;
+        OdmRelease r = odmRelease(drDir != null ? decisionRunnerEngine(drDir) : compiler);
         Path home = findJdk(r.jdk(), r.version());
 
         // The RuleApp holds one ruleset.dsar per ruleset; the executable engine is the jar inside it.
@@ -2749,17 +2993,43 @@ public class Odm {
             }
             if (chosen == null) throw new Fail("no ruleset '" + want + "' in " + rel(ruleapp) + " (have: " + String.join(", ", engines.keySet()) + ")");
             if (want == null && engines.size() > 1) System.out.println("note: several rulesets, using " + chosen.getKey() + " (--ruleset <name> to choose)");
-            System.out.println("ruleset /" + chosen.getKey() + " from " + rel(ruleapp) + ", ODM " + r.version() + ", Java " + r.jdk());
 
-            List<String> cp = new ArrayList<>(List.of(compiler.toString(), runner.toString()));
-            for (Path j : xomJars) cp.add(j.toString());
             Path report = a.get("html") != null ? Paths.get(a.get("html")).toAbsolutePath().normalize()
                     : pdir.resolve(cfg.getProperty("output", rp.resolve("output").toString()).trim()).resolve("test-report.html").normalize();
-            List<String> cmd = new ArrayList<>(List.of(javaBin(home).toString(), "-cp", String.join(File.pathSeparator, cp),
-                    "odm.toolkit.testing.LocalTestRunner", "--html=" + report, "--title=" + rp.getFileName() + " — test report",
-                    chosen.getValue().toString()));
+            String title = "--title=" + rp.getFileName() + " — test report";
+            List<String> cp = new ArrayList<>();
+            List<String> cmd = new ArrayList<>();
+            Path workDir = pdir;
+            if (drDir != null) {
+                System.out.println("ruleset /" + chosen.getKey() + " from " + rel(ruleapp) + ", Decision Runner runtime ODM " + r.version()
+                        + " (" + rel(drDir) + ", as Decision Center tests), Java " + r.jdk());
+                List<String> tried = new ArrayList<>();
+                Path builder = findCompilerJar(a, pdir, tried);
+                if (builder != null && !odmRelease(builder).version().equals(r.version())) {
+                    System.out.println("WARN  built with rules compiler ODM " + odmRelease(builder).version() + ", tested on ODM " + r.version()
+                            + ": run `odm compiler --force` then `odm build` to match Decision Center");
+                }
+                for (Path j : glob(drDir, ".jar")) cp.add(j.toString()); // first: its Jackson wins over the XOM's lib/
+                cp.add(runner.toString());
+                cp.add(skillDir().resolve(TEST_READER_JAR).toString());
+                for (Path j : xomJars) cp.add(j.toString());
+                cmd.addAll(List.of(javaBin(home).toString(), "-cp", String.join(File.pathSeparator, cp),
+                        "odm.toolkit.testing.J2seTestRunner", "--html=" + report, title, ruleapp.toString(), chosen.getKey()));
+                // the embedded XU keeps a file repository under ./target: run it in the scratch directory
+                workDir = Files.createDirectories(tmp.resolve("xu"));
+            } else {
+                if (engineOpt.equals("auto")) {
+                    System.out.println("note: no Decision Runner runtime, running on the rules compiler's engine;"
+                            + " `odm decision-runner` installs the runtime Decision Center tests run on");
+                }
+                System.out.println("ruleset /" + chosen.getKey() + " from " + rel(ruleapp) + ", rules compiler engine ODM " + r.version() + ", Java " + r.jdk());
+                cp.addAll(List.of(compiler.toString(), runner.toString()));
+                for (Path j : xomJars) cp.add(j.toString());
+                cmd.addAll(List.of(javaBin(home).toString(), "-cp", String.join(File.pathSeparator, cp),
+                        "odm.toolkit.testing.LocalTestRunner", "--html=" + report, title, chosen.getValue().toString()));
+            }
             for (Path s : suites) cmd.add(s.toString());
-            Process p = new ProcessBuilder(cmd).directory(pdir.toFile()).redirectErrorStream(true).start();
+            Process p = new ProcessBuilder(cmd).directory(workDir.toFile()).redirectErrorStream(true).start();
             p.getOutputStream().close();
             try (InputStream in = p.getInputStream()) {
                 in.transferTo(System.out);
@@ -2772,9 +3042,7 @@ public class Odm {
                 throw new Fail("interrupted while running the tests");
             }
         } finally {
-            try (Stream<Path> w = Files.walk(tmp)) {
-                for (Path f : w.sorted(Comparator.reverseOrder()).collect(Collectors.toList())) Files.deleteIfExists(f);
-            }
+            deleteTree(tmp);
         }
         return rc;
     }
@@ -3091,7 +3359,8 @@ public class Odm {
             Opt.val("dir", ".", "project root"),
             Opt.val("odm-home", null, "ODM install directory (default: $ODM_HOME)"),
             Opt.val("tag", "latest", "ODM release of the " + ODM_IMAGE + " image used when there is no ODM install: latest, or the version the user asked for (9.0, 9.5, 9.6; 9.5.0.1 is read as 9.5)"),
-            Opt.flag("force", "replace a jar already installed")));
+            Opt.flag("force", "replace a jar already installed"),
+            Opt.flag("accept-license", "the user accepted the IBM license terms of the jar taken from the Docker image (or set LICENSE=accept); without it, only the terms are copied, into buildcommand/licenses")));
     static final Cmd BUILD = new Cmd("build", "run the rules compiler (XOM embedded in the RuleApp) on the JDK of its ODM release", List.of("config"), List.of(
             Opt.val("jar", null, JAR_HELP),
             Opt.val("max-lines", "40", "max relevant lines to print"),
@@ -3108,17 +3377,26 @@ public class Odm {
             Opt.val("locale", "en_US", "test suite locale"),
             Opt.flag("force", "overwrite an existing suite (keeps its UUID)")));
 
+    static final Cmd DECISION_RUNNER = new Cmd("decision-runner", "install the Decision Runner runtime (the one Decision Center tests run on) in <dir>/buildcommand/decision-runner, for run-tests", List.of(), List.of(
+            Opt.val("dir", ".", "project root"),
+            Opt.val("tag", "latest", "ODM release of the " + ODM_IMAGE + " image: latest, or the version the user asked for (9.5, 9.6; 9.5.0.1 is read as 9.5)"),
+            Opt.val("war", null, "take the jars from this DecisionRunner.war (file or exploded directory) instead of the Docker image"),
+            Opt.flag("force", "replace a runtime already installed"),
+            Opt.flag("accept-license", "the user accepted the IBM license terms of these jars (or set LICENSE=accept); without it, only the terms are copied, into buildcommand/licenses")));
+
     static final Cmd RUN_TESTS = new Cmd("run-tests", "run the tests/*.tstx suites locally on the last built ruleset (no Decision Center)",
             List.of("config"), List.of(
             Opt.val("suite", null, "run only tests/<suite>.tstx"),
             Opt.val("ruleset", null, "ruleset name when the RuleApp has several"),
             Opt.val("html", null, "HTML report path (default: <output>/test-report.html)"),
+            Opt.val("engine", "auto", "auto (Decision Runner runtime when installed, else the rules compiler's engine), decision-runner or rules-compiler"),
+            Opt.val("decision-runner", null, "Decision Runner runtime directory (used when there is no buildcommand/decision-runner in the working directory or the project root; then $ODM_DECISION_RUNNER)"),
             Opt.val("jar", null, JAR_HELP)));
 
-    static final String USAGE = "usage: odm <init|rule|check|fix|deps|ruleflow|xom|jdk|compiler|build|export|test|run-tests|uuid> [options]   (odm <subcommand> -h for details)\n\n"
+    static final String USAGE = "usage: odm <init|rule|check|fix|deps|ruleflow|xom|jdk|compiler|decision-runner|build|export|test|run-tests|uuid> [options]   (odm <subcommand> -h for details)\n\n"
             + "ODM Decision Service helper " + VERSION + ": scaffold boilerplate, add rules, check consistency, build, export, test.\n"
-            + Stream.of(INIT, RULE, CHECK, FIX, DEPS, RULEFLOW, XOM, JDK, COMPILER, BUILD, EXPORT, TEST, RUN_TESTS).map(c -> String.format("  %-8s %s", c.name, c.help)).collect(Collectors.joining("\n"))
-            + "\n  uuid     print a fresh UUID";
+            + Stream.of(INIT, RULE, CHECK, FIX, DEPS, RULEFLOW, XOM, JDK, COMPILER, DECISION_RUNNER, BUILD, EXPORT, TEST, RUN_TESTS).map(c -> String.format("  %-15s %s", c.name, c.help)).collect(Collectors.joining("\n"))
+            + "\n  uuid            print a fresh UUID";
 
     static final class Args {
         final Map<String, List<String>> vals = new HashMap<>();

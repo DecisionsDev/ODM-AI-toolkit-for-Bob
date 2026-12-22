@@ -12,7 +12,7 @@ description: >
   executable rules — in any language (e.g. French "règles métier", "tests unitaires ODM",
   "dépendances entre les règles", "ruleflow", "ordre d'exécution des règles").
 license: Apache-2.0
-allowed-tools: Bash(java -jar ${CLAUDE_SKILL_DIR}/scripts/odm.jar *) Bash(java ${CLAUDE_SKILL_DIR}/scripts/Odm.java *)
+allowed-tools: Bash(java -jar */odm-builder/scripts/odm.jar *) Bash(java */odm-builder/scripts/Odm.java *)
 metadata:
   version: 1.1.0
   display_name: IBM ODM Rule Designer
@@ -65,11 +65,12 @@ The rules compiler must run on the exact JDK of its ODM release (read from the `
    java -jar <skill>/scripts/odm.jar jdk
    ```
    - It prints `rules compiler: <path>`, the ODM release and the JDK → go to step 1.
-   - `no rules compiler found` → install it with the command it prints, without asking for permission, but **tell the user first** that it may pull the ODM Docker image (about 1 GB, no server started):
+   - `no rules compiler found` → run the command it prints, without asking for permission, but **tell the user first** that it may pull the ODM Docker image (about 1 GB, no server started):
      ```
      java -jar <skill>/scripts/odm.jar compiler --dir <project-root>
      ```
-     If the user named an ODM version, add `--tag 9.0`, `--tag 9.5` or `--tag 9.6`; otherwise the default is `latest`. ODM 9.7 has no image tag yet: install it from `$ODM_HOME` (`--odm-home <dir>`). **Never search the file system for the jar** (`find`, `mdfind`, `locate`, `dir /s`). Ask the user only if `odm compiler` fails (no `ODM_HOME` and no working Docker/Podman). Details and manual fallbacks: `references/prerequisites.md`.
+     **IBM license: only the user can accept it.** Taking the jars out of the ODM image (or a `--war`) requires the user's acceptance of IBM's license terms. Run the command without `--accept-license` first: it copies only the terms into `buildcommand/licenses/`, prints their path and the licensed program, and stops (`Nothing was installed`, exit code 1). Give the user that path and ask them, in a message of their own, whether they accept the terms. Run again with `--accept-license` only after they say yes in this conversation. **Never add `--accept-license` or set `LICENSE=accept` yourself**, not even when the user asked to install, to build or to "do everything": installing is not accepting a license. If they decline, stop and tell them the rules can't be compiled locally (or, for the Decision Runner runtime, that `run-tests` stays on the rules compiler's engine). An install from `$ODM_HOME` needs no acceptance here: the user accepted the license when installing ODM. The acceptance is recorded in `LICENSE-ACCEPTED.txt` next to the jars.
+     If the user named an ODM version, add `--tag 9.0`, `--tag 9.5` or `--tag 9.6`; otherwise the default is `latest`. ODM 9.7 has no image tag yet: install it from `$ODM_HOME` (`--odm-home <dir>`). **Never search the file system for the jar** (`find`, `mdfind`, `locate`, `dir /s`). Apart from the license question, ask the user only if `odm compiler` fails (no `ODM_HOME` and no working Docker/Podman). Details and manual fallbacks: `references/prerequisites.md`.
    - Continue without a compiler only if the user explicitly says so, and then say at the end that the rules were not validated.
 1. **Names.** camelCase rule project (`LoanApproval`), kebab XOM project (`loan-approval-xom`), kebab base name (`loan-approval`), locale `en_US` unless told otherwise. Kebab-case `verb-object` rule names (`check-age`), unique across packages.
 2. **Scaffold:**
@@ -99,6 +100,7 @@ The rules compiler must run on the exact JDK of its ODM release (read from the `
    ```
    java -jar <skill>/scripts/odm.jar run-tests <parent>/<Name>.properties
    ```
+   It runs on the Decision Runner runtime, the one Decision Center tests run on, when `buildcommand/decision-runner/` is installed, and otherwise on the rules compiler's engine (it prints a `note:`). To install the runtime, tell the user first that it may pull the ODM Docker image, then run `java -jar <skill>/scripts/odm.jar decision-runner --dir <project-root>` (same `--tag` as `odm compiler`). Its jars are IBM-licensed too: same license rule as for the compiler (step 0), `--accept-license` only after the user accepts. Details: `references/testing.md`.
 8. **Deploy to Decision Center** — only when the user asks, after `BUILD SUCCESS`. Follow `references/decision-center-deployment.md` (`odm export`, then the ODM Management MCP Server). `odm export` refuses a project Decision Center would reject (missing `.project`/`.classpath`, spaces in the name, `<targets>` in the `.dep`, a non-Fastpath task). For a project that did not come from `odm init`, run `odm fix <RuleProjectDir>` first (add `--rename <Name>` for a name with spaces, `--fastpath` for the ruleflow).
 9. **Deploy a RuleApp to the RES console** — only when the user asks, after `BUILD SUCCESS`. Follow `references/decision-server-console-deployment.md` (the `ruleapp:` path printed by `build`, then the ODM Management MCP Server).
 
@@ -166,7 +168,7 @@ Read `references/best-practices.md` before you design or restructure a project. 
 - `references/vocabulary-and-bal.md`: `.voc` syntax, the full BAL constraint list, patterns from past builds
 - `references/decision-tables.md` + `assets/templates/decision-table.dta` (ranges) + `assets/templates/lookup-decision-table.dta` (exact values)
 - `references/ruleflow-design.md`: reading `odm deps`, choosing the task order, applying it with `odm ruleflow`
-- `references/testing.md`: TSTX format (`schemas/scenarioSuiteFormat_1_0.xsd`), `odm test` JSON cases, check paths and operators, the bundled JSON reader, running suites locally with `odm run-tests`, Decision Center
+- `references/testing.md`: TSTX format (`schemas/scenarioSuiteFormat_1_0.xsd`), `odm test` JSON cases, check paths and operators, the bundled JSON reader, running suites locally with `odm run-tests` (Decision Runner runtime from `odm decision-runner`, or the rules compiler's engine), Decision Center
 - `references/decision-center-deployment.md`: `odm export`, importing and deploying with the ODM Management MCP Server, fallbacks
 - `references/decision-server-console-deployment.md`: the RuleApp from `odm build`, deploying it to the RES console, fallbacks
 - `schemas/*.ecore`, `schemas/b2x.xsd`: exact ODM metamodels, only for a generated file rejected for an unclear reason. Search them for the class or attribute you need; don't read them whole (`model.ecore` is 67 KB).

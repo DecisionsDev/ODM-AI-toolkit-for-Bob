@@ -133,15 +133,36 @@ Rules when you edit a `.tstx` by hand:
 | Test error `Expected value of ...` | The value can't be converted to the operand's type (e.g. text for an `int`) |
 | `GBRED0040E: The ruleset variable 'x' is read but never written` | The `.dop` has no `<referencedVariables>` entry for `x`: run `odm check`, add it with `direction="IN_OUT"`, re-export and re-import |
 | Test report `FAILED` with no scenario run, `testingScenarioFilePredicateErrors_key`; the server log says `No enum constant com.ibm.rules.cdi.testing.OperatorKind.X` | A predicate uses an operator Decision Center doesn't know (e.g. `NotEquals`): use `DoesNotEqual`, re-run `odm test --force`, re-export and re-import |
+| `run-tests`: `note: no Decision Runner runtime, running on the rules compiler's engine` | Not an error. For Decision Center's runtime, run `odm decision-runner --dir <project-root>` (it may pull the ODM image), then `run-tests` again |
+| `run-tests --engine decision-runner`: `no Decision Runner runtime found` | Run the `odm decision-runner` command it prints, or drop `--engine decision-runner` |
+| `run-tests`: `WARN  built with rules compiler ODM X, tested on ODM Y` | Run `odm compiler --force` (same `--tag` as the runtime), then `odm build`, then `run-tests` |
+| `odm decision-runner`: `… is IBM-licensed … Nothing was installed` | Expected without `--accept-license`: give the user the license file it names; rerun with `--accept-license` only after they accept |
+| `odm decision-runner`: `DecisionRunner.war has no jar matching: …` | That ODM release packs Decision Runner differently: use `run-tests --engine rules-compiler` |
 | `check '...': cannot map it to a ruleset variable path` | Write the check as a path (`transaction.fraudDecision`), or fix the phrase to match the `.voc` |
 
 ## Running the tests locally
 
 ```
-java -jar <skill>/scripts/odm.jar run-tests <parent>/<Name>.properties [--suite <SuiteName>] [--ruleset <name>] [--html <file>]
+java -jar <skill>/scripts/odm.jar run-tests <parent>/<Name>.properties [--suite <SuiteName>] [--ruleset <name>] [--html <file>] [--engine auto|decision-runner|rules-compiler]
 ```
 
-Runs every `tests/*.tstx` of the project (or only `--suite`) on the ruleset of the last `odm build`, with no Decision Center and no Rule Execution Server. It needs only what `odm build` already uses: `rules-compiler.jar` (it contains the Decision Engine and Jackson), the XOM jar and the XOM's `lib/*.jar`. It runs on the JDK of the compiler's ODM release.
+Runs every `tests/*.tstx` of the project (or only `--suite`) on the ruleset of the last `odm build`, with no Decision Center and no Rule Execution Server. It runs on one of two engines:
+
+- **The Decision Runner runtime** (preferred). Decision Center doesn't run tests itself: it sends them to Decision Runner, which runs them on its embedded J2SE execution unit. `run-tests` uses that same code: Decision Runner's `RESService` deploys the RuleApp's `ruleset.dsar` in J2SE mode, each scenario runs in the same session class, and the scenarios are built by the `JsonScenarioReader` Decision Center runs. The runtime is the set of jars `odm decision-runner` installs (see below). The output line says `Decision Runner runtime ODM <version>`.
+- **The rules compiler's engine** (fallback). The Decision Engine inside `rules-compiler.jar`, with the inputs converted by the runner. It needs nothing beyond what `odm build` uses. The output line says `rules compiler engine` and, when the runtime is missing, a `note:` explains how to install it.
+
+`--engine auto` (default) takes the Decision Runner runtime when it finds one, otherwise the rules compiler's engine. `--engine decision-runner` fails if the runtime is missing, `--engine rules-compiler` never uses it. The runtime is looked up in `buildcommand/decision-runner/` of the working directory and of the project root, then `--decision-runner <dir>`, then `$ODM_DECISION_RUNNER`. Either way it runs on the JDK of that ODM release, and it warns when the RuleApp was built by a rules compiler of another fix level (run `odm compiler --force`, then `odm build`).
+
+### Installing the Decision Runner runtime
+
+```
+java -jar <skill>/scripts/odm.jar decision-runner --dir <project-root> [--tag 9.6] [--force] [--accept-license]
+java -jar <skill>/scripts/odm.jar decision-runner --dir <project-root> --war <DecisionRunner.war> [--accept-license]   # no Docker: a war file or exploded directory
+```
+
+The jars are IBM-licensed. Without `--accept-license` (or `LICENSE=accept`) the command copies only the license terms of the image to `buildcommand/licenses/` and stops with `Nothing was installed`. Give the user that file, and add `--accept-license` only after they accept the terms; never accept them on their behalf (see `references/prerequisites.md`, "Accepting the IBM license"). The acceptance is recorded in `buildcommand/decision-runner/LICENSE-ACCEPTED.txt`.
+
+It copies 10 jars (about 50 MB) out of `DecisionRunner.war/WEB-INF/lib` of the ODM image (`icr.io/cpopen/odm-k8s/odm:<tag>`, created with `--pull always`, no server started, container removed) into `<project-root>/buildcommand/decision-runner/`: `jrules-engine`, `jrules-res-…-execution`, `continuous-decision-improvement-core` and `-runtime`, Jackson (3 jars), `javax.batch-api`, `javax.inject`, `jakarta.resource-api`. Take the same `--tag` as `odm compiler`, so the RuleApp is built and tested at the same fix level as Decision Center. Like the compiler, the jars are IBM-licensed: don't commit `buildcommand/decision-runner/`.
 
 ```
 == Cross-Border Fraud Detection Suite (Cross-Border Fraud Detection Suite.tstx)
@@ -157,7 +178,8 @@ PASS  BLOCK — sanctioned country
 - Exit code `0` when every check passes, `1` when one fails or a scenario errors, so it can gate a CI job.
 - It refuses a RuleApp older than the rule project or the XOM jar: run `odm build` first.
 - Comparisons follow the suite settings: numbers to 2 decimals, enums and other objects by their text, `EqualsUnordered` ignores order, `Contains` works on lists (one value or all of a list) and on text.
-- The operators are reimplemented by the runner, not taken from Decision Center, so rare edge cases (rounding, odd types) can differ from a Decision Center run. Decision Center stays the reference.
+- The checks are evaluated by the runner on either engine. Decision Center instead compiles them into a test ruleset (functions such as `com_ibm_rules_cdi_evaluateTests`, generated by its own build), which neither `rules-compiler.jar` nor the Decision Runner jars can produce. So the rule execution matches Decision Center on the Decision Runner runtime, but rare operator edge cases (rounding, odd types) can still differ. Decision Center stays the reference.
+- The Decision Runner runtime keeps its execution-unit repository in a scratch directory that `run-tests` deletes afterwards, and keeps traces in memory (`dvs-dw.properties` in the runner jar).
 - Only Decision Engine rulesets run locally (`buildMode="DecisionEngine"`, the default for new projects).
 
 ## Rebuilding the reader and the runner
@@ -171,10 +193,11 @@ javac --release 17 -cp "$L/jrules-cdi-api.jar:$L/javax.batch-api-ibm-1.0-patch54
 jar cf assets/test-reader/odm-json-reader.jar -C build .
 ```
 
-The local runner, `assets/test-runner/odm-test-runner.jar`, is rebuilt against `rules-compiler.jar`:
+The local runner, `assets/test-runner/odm-test-runner.jar`, holds both runners (`LocalTestRunner` for the rules compiler's engine, `J2seTestRunner` for the Decision Runner runtime) and `dvs-dw.properties`. It is rebuilt against the Decision Runner jars and the reader (they include the Decision Engine API `LocalTestRunner` uses):
 
 ```
-javac --release 17 -cp buildcommand/rules-compiler/rules-compiler.jar -d build-runner \
-  skills/odm-builder/assets/test-runner/src/odm/toolkit/testing/LocalTestRunner.java
+CP="$(ls buildcommand/decision-runner/*.jar | tr '\n' ':')skills/odm-builder/assets/test-reader/odm-json-reader.jar"
+javac --release 17 -cp "$CP" -d build-runner skills/odm-builder/assets/test-runner/src/odm/toolkit/testing/*.java
+cp skills/odm-builder/assets/test-runner/src/dvs-dw.properties build-runner/
 jar cf skills/odm-builder/assets/test-runner/odm-test-runner.jar -C build-runner .
 ```

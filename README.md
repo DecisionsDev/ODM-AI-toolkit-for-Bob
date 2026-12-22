@@ -29,7 +29,7 @@ The ODM AI Toolkit gives your AI assistant the expertise of an IBM ODM developer
 - **No hand-written XML**: the `odm` CLI generates `.ruleproject`, `.rfl`, `.dop` and the other files, with consistent UUIDs and cross-links. The AI writes only the Java classes, the BOM, the vocabulary and the rules.
 - **Design review**: `odm check` reports what goes against ODM best practices, for example one action per rule, no `else` or priorities, Fastpath ruleflows, and decision table size.
 - **The right rule order**: `odm deps` finds which rules read what other rules write, and `odm ruleflow` orders the ruleflow to match.
-- **Tests you can run**: `odm test` turns test cases described in JSON into a Decision Center test suite, and `odm run-tests` runs it locally on the built ruleset, without Decision Center.
+- **Tests you can run**: `odm test` turns test cases described in JSON into a Decision Center test suite, and `odm run-tests` runs it locally on the built ruleset, without Decision Center, on the same Decision Runner runtime Decision Center tests run on (installed with `odm decision-runner`).
 - **Your project stays yours**: on an existing project, the skill keeps your structure, names and conventions. It asks before it imports or deploys anything.
 
 **Who is it for?**

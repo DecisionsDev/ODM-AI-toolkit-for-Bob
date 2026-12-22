@@ -1,0 +1,3 @@
+# IBM-licensed jars, installed locally with `odm compiler` (rules-compiler/) and `odm decision-runner` (decision-runner/): never commit them
+buildcommand/
+.DS_Store
