@@ -1,5 +1,5 @@
 ---
-name: odm-rule-designer
+name: odm-builder
 description: >
   Build and fix IBM ODM (Operational Decision Manager) Decision Services — XOM, BOM, vocabulary,
   BAL rules, decision tables, ruleflows, deployment — and compile them locally; export a rule
