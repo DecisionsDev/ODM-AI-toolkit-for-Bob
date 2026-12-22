@@ -10,7 +10,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.ibm.odm.skills</groupId>
-    <artifactId>odm-rule-designer</artifactId>
+    <artifactId>odm-builder</artifactId>
     <!-- keep in sync with Odm.VERSION -->
     <version>1.1.0</version>
     <packaging>jar</packaging>
